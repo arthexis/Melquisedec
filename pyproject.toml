@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "melquisedec"
+version = "0.1.0.dev0"
+description = "Local liturgical and Bible tools for gway-001"
+requires-python = ">=3.10"
+
+[project.scripts]
+melquisedec = "melquisedec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

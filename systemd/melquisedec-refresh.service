@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Mexico liturgy references
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/melquisedec refresh
+NoNewPrivileges=yes
+PrivateTmp=yes

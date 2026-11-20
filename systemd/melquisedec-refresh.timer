@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Mexico liturgy refresh
+
+[Timer]
+OnCalendar=*-*-* 04:50:00 America/Monterrey
+Persistent=true
+Unit=melquisedec-refresh.service
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 # Melquisedec
 
-Herramienta local experimental para referencias litúrgicas de México y puente hacia el comando bíblico existente. No sustituye clientes ni instalaciones actuales. Trabajo local para [issue 109](https://github.com/arthexis/gway-agent-ops/issues/109); no desplegado.
+Herramienta local experimental para referencias litúrgicas de México y puente hacia el comando bíblico existente. No sustituye clientes ni instalaciones actuales. Desarrollado para [issue 109](https://github.com/arthexis/gway-agent-ops/issues/109), instalado como canario de solo lectura en gway-001 el 20 de noviembre de 2026.
 
 ## Consultas
 
@@ -18,6 +18,6 @@ Comparación realizada 20 noviembre 2026: el 21 de noviembre Ambo da Ap 11:4-12 
 
 En gway-001, `/home/arthe/.local/bin/bible` configura `CLIBLE_DATA_DIR` y delega al `clible` administrado por uv. Los datos existentes están en `~/.local/share/clible`. Fuente observada `/home/arthe/Repos/clible-v2`, origin `arthexis/clible-v2`, upstream `mvirtai/clible-v2`, commit local `b491a208e764117873963a4edaab6e78aafed4b4`. No se identificó unidad systemd o interfaz HTTP bíblica; tampoco se ha demostrado que este CLI sea el servicio referido por el issue ni que se conozcan todos sus clientes. Hay aviso de traducciones, pero no se ha establecido licencia del código ni derechos de cada traducción: no se ha copiado código ni texto bíblico. La paridad del puente se limita a delegación de argumentos, salida y estado al ejecutable instalado.
 
-## Validación y timer preparado
+## Validación y operación canaria
 
-`PYTHONPATH=src python3 -m unittest discover -s tests -v`. Para probar sin instalar: `PYTHONPATH=src python3 -m melquisedec.cli date 2026-11-21`. Los archivos `systemd/` son plantillas de usuario para revisión; requieren instalar el ejecutable en `%h/.local/bin/melquisedec`. El timer usa 04:50 America/Monterrey y `Persistent=true`. No se han instalado, habilitado ni iniciado. Su instalación futura debe copiar las unidades a `~/.config/systemd/user`, ejecutar `systemctl --user daemon-reload` y habilitar el timer tras revisión; el servicio falla si solamente pudo devolver caché caducada. Sin Ansible todavía: no se ha confirmado que encaje con la instalación de este repositorio. No se cambia la automatización de las 05:00.
+`PYTHONPATH=src python3 -m unittest discover -s tests -v`. Para probar sin instalar: `PYTHONPATH=src python3 -m melquisedec.cli date 2026-11-21`. Las unidades de usuario en `systemd/` están instaladas en gway-001 y el timer está habilitado para **04:50 America/Monterrey**, con `Persistent=true` y usuario `arthe` (linger activo). Desplegar idempotentemente después de un checkout/revisión de main con `./scripts/install-user.sh` en gway-001; no requiere root ni instala AgentOps. Verificar manualmente con `melquisedec today`, `melquisedec date 2026-11-22` y `systemctl --user list-timers melquisedec-refresh.timer`. El servicio falla si solamente pudo devolver caché caducada. Sin Ansible todavía: la receta es un instalador de usuario de un solo comando. No cambia la automatización de ChatGPT de las 05:00.

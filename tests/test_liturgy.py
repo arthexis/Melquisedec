@@ -43,7 +43,7 @@ class LiturgyTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 liturgy.get(DAY, directory=directory, fetcher=lambda _: {}, now=NOW)
         with self.assertRaises(ValueError):
-            liturgy.get(date(2028, 1, 1))
+            liturgy.get(date(2025, 1, 1))
 
     def test_timezone_boundary(self):
         instant = datetime(2026, 11, 21, 3, tzinfo=timezone.utc)

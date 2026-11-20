@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 
 build/
+
+tools/romcal/node_modules/

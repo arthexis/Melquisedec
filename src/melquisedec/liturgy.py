@@ -61,7 +61,42 @@ def fetch(url):
         return json.load(response)
 
 
+
+def add_official_metadata(result, day):
+    """Add source links and factual refs only, never copyrighted text."""
+    result['coverage'] = {'calendar': 'mexico-third-party',
+                          'lectionary': 'third-party-references',
+                          'missal_prayers': 'not-licensed',
+                          'completeness': 'partial'}
+    result['text_rights'] = {'full_missal_text': 'not licensed for redistribution',
+                            'copied_content': False}
+    from .official import observe
+    try:
+        official = observe(day)
+    except (OSError, ValueError, UnicodeError) as exc:
+        result['warnings'].append('Guadalajara no se pudo verificar para esta fecha.')
+        return result
+    if official is None:
+        result['warnings'].append('Guadalajara: enlaces diarios reutilizados por mes; fecha no verificable.')
+        return result
+    result['official_metadata'] = official
+    result['sources'].append({'name': official['publisher'], 'url': official['url'],
+                              'license': 'full text redistribution not licensed',
+                              'scope': official['scope']})
+    if official['readings_form'] == 'proper':
+        result['reading_options'] = {
+            'ambo_ordinary': result['readings'],
+            'guadalajara_proper': official['readings']
+        }
+        result['warnings'].append('Guadalajara publica lecturas PROPIAS; las citas ordinarias de Ambo no deben sustituirlas sin confirmar la elección local.')
+    result['warnings'].append('Solo se recuperaron citas y presencia de secciones; ningún texto protegido fue copiado.')
+    return result
+
+
 def get(day, refresh=False, ttl=TTL, directory=None, fetcher=fetch, now=None):
+    if day.year >= 2028:
+        from .extended import get as get_extended
+        return get_extended(day, refresh=refresh, ttl=ttl, directory=directory, now=now)
     if not 2026 <= day.year <= 2027:
         raise ValueError('Provider coverage is documented only for 2026–2027')
     now = now or datetime.now(timezone.utc)
@@ -83,6 +118,8 @@ def get(day, refresh=False, ttl=TTL, directory=None, fetcher=fetch, now=None):
     for attempt in range(2):
         try:
             result = normalize(fetcher(url), day, url, now)
+            if fetcher is fetch:
+                result = add_official_metadata(result, day)
             directory.mkdir(parents=True, exist_ok=True, mode=0o700)
             fd, temp = tempfile.mkstemp(prefix='.liturgy-', dir=directory)
             try:

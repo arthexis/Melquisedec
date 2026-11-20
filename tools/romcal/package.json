@@ -1,0 +1,10 @@
+{
+  "name": "melquisedec-calendar-mexico",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned MIT-licensed calendar metadata provider, no lectionary texts",
+  "dependencies": {
+    "romcal": "3.0.0-dev.144",
+    "@romcal/calendar.mexico": "3.0.0-dev.144"
+  }
+}

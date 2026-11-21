@@ -1,0 +1,11 @@
+#!/bin/sh
+# Managed by Melquisedec; all ordinary clible commands remain unchanged.
+if [ -z "${CLIBLE_DATA_DIR:-}" ]; then
+    export CLIBLE_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/clible"
+fi
+mkdir -p "$CLIBLE_DATA_DIR"
+if [ "$#" -ge 1 ] && [ "$1" = '--today' ]; then
+    shift
+    exec "$HOME/.local/bin/melquisedec" readings "$@"
+fi
+exec "$HOME/.local/bin/clible" "$@"

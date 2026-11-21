@@ -14,6 +14,17 @@ if command -v node >/dev/null && command -v npm >/dev/null; then
 else
   echo "Node/npm absent: calendar-only coverage for 2028+ unavailable" >&2
 fi
+# Adopt only the known legacy clible-v2 wrapper or our managed wrapper.
+if [[ -e "$HOME/.local/bin/bible" ]] && ! grep -q '^# Managed by Melquisedec' "$HOME/.local/bin/bible"; then
+  if ! grep -q 'Stable user-facing entry point for clible-v2' "$HOME/.local/bin/bible"; then
+    echo "Unknown bible wrapper: refusing to overwrite" >&2
+    exit 3
+  fi
+  if [[ ! -e "$HOME/.local/bin/bible.before-melquisedec" ]]; then
+    cp -p "$HOME/.local/bin/bible" "$HOME/.local/bin/bible.before-melquisedec"
+  fi
+fi
+install -m 0755 scripts/bible "$HOME/.local/bin/bible"
 install -d -m 0755 "$HOME/.config/systemd/user"
 install -m 0644 systemd/melquisedec-refresh.service "$HOME/.config/systemd/user/melquisedec-refresh.service"
 install -m 0644 systemd/melquisedec-refresh.timer "$HOME/.config/systemd/user/melquisedec-refresh.timer"

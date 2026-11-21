@@ -72,7 +72,13 @@ def parse(html, day, url):
         return ''
     def prefixed(label):
         return next((x for x in parts if x.startswith(label)), '')
-    header = ' '.join(parts[:3]).lower()
+    header_parts = []
+    for item in parts[:4]:
+        if any(item.startswith(section) for section in SECTIONS.values()) or item in ('PRIMERA LECTURA', 'EVANGELIO'):
+            break
+        header_parts.append(item)
+    heading = ' '.join(header_parts)[:240]
+    header = heading.lower()
     readings = {
         'first': citation(following('PRIMERA LECTURA')),
         'psalm': prefixed('SALMO RESPONSORIAL').replace('SALMO RESPONSORIAL', '').strip() or None,
@@ -83,7 +89,7 @@ def parse(html, day, url):
     if not readings['first'] or not readings['gospel']:
         raise ValueError('Missing essential citation metadata; cannot verify page')
     return {
-        'verified_date': day.isoformat(), 'publisher': 'Arquidiócesis de Guadalajara',
+        'verified_date': day.isoformat(), 'observance_heading': heading or None, 'publisher': 'Arquidiócesis de Guadalajara',
         'url': url, 'scope': 'Guadalajara (not necessarily Monterrey)',
         'readings_form': 'proper' if 'lecturas propias' in header else 'unspecified',
         'readings': readings, 'missal_sections_available': headings,

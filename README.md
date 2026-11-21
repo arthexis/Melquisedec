@@ -29,3 +29,21 @@ Para el mes civil actual, el programa consulta una sola página pública diaria 
 El motor MIT [romcal](https://github.com/romcal/romcal), junto con el paquete específico @romcal/calendar.mexico (versión fijada en tools/romcal/package-lock.json), calcula celebraciones, grados, colores y opciones del calendario mexicano. Es un proyecto abierto de terceros, no un misal oficialmente validado por la CEM. El instalador ejecuta npm ci con scripts deshabilitados si Node/npm están disponibles. El cálculo 2028+ devuelve siempre coverage.completeness=calendar_only, con **todas las referencias bíblicas y oraciones null**, incluso las segundas lecturas de solemnidades; no quiere decir que falten en la misa. Nunca se utiliza el calendario de EUA como sustituto. Las futuras actualizaciones de normas litúrgicas requieren revisar la versión del proveedor. La ruta del motor puede configurarse con MELQUISEDEC_ROMCAL_SCRIPT; el despliegue canario por defecto la encuentra en /home/arthe/Repos/melquisedec/tools/romcal/calendar.cjs.
 
 El servicio diario actual utiliza únicamente la fuente Ambo de 2026–2027 y no necesita Node para esas fechas. La inclusión de referencias oficiales completas, permisos y cobertura del leccionario para 2028+ sigue pendiente en issue #3.
+
+## Biblia local: lecturas del día (sin textos en el repositorio)
+
+El comando estable **bible** admite ahora la bandera `--today`, instalada en el wrapper de usuario de `gway-001` por `./scripts/install-user.sh`:
+
+```sh
+bible --today
+bible --today --translation spanishdhh
+bible --today --form ordinary
+bible --today --form proper
+bible --today --date 2026-11-21
+```
+
+Sin `--today`, los comandos anteriores de `clible-v2` (`bible verse`, `bible seed`, `bible search`, etc.) se delegan **sin cambiar argumentos**, base de datos ni entorno. La versión original del wrapper se conserva como `~/.local/bin/bible.before-melquisedec` al instalar por primera vez; se rehúsa sobrescribir un wrapper de procedencia desconocida.
+
+La bandera consulta Melquisedec para **identificar las citas** y ejecuta **localmente** `bible verse CITA --json --translation ID` para mostrar cada versículo sin bajar ninguna Biblia ni guardar/copiar su texto en GitHub o en la caché de liturgia. La selección `auto` usa lecturas propias publicadas por Guadalajara solo cuando están verificadas para la fecha y el título de la celebración concuerda con el calendario; si son propias locales diferentes, conserva las referencias feriales salvo que se pida explícitamente `--form proper`. Se muestra la procedencia y se advierte que no queda garantizada la aplicabilidad a Monterrey. `--form ordinary` obliga a Ambo México, y `--form proper` exige una fuente propia verificada; no sustituye lecturas a escondidas.
+
+Se utiliza la traducción DHH local (`spanishdhh`) por omisión; se puede cambiar a `spa-rv1909` o `web`. La equivalencia **Zac 2,14–17 litúrgico = Zac 2:10–13 en DHH local** está documentada en https://sbp.org.py/biblia/DHH/ZEC.2/ ; las demás referencias mantienen su numeración de origen. Los intervalos discontinuos se consultan separadamente. Si el formulario solo indica un capítulo (p. ej. el cántico «Lc 1») o no se reconoce una numeración, se **omite el texto no verificable**, sin inventar versículos ni mostrar un capítulo entero. Una salida incompleta usa código 2; datos litúrgicos caducados o calendario sin leccionario producen error. El servicio/timer 04:50 sigue recargando únicamente metadatos del día.

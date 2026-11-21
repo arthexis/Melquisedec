@@ -23,8 +23,15 @@ def main():
     refresh = sub.add_parser('refresh', help='actualizar hoy o una fecha ISO')
     refresh.add_argument('day', nargs='?', type=date.fromisoformat)
     sub.add_parser('bible', help='delegar al comando bible existente')
+    readings = sub.add_parser('readings', help='mostrar lecturas con Biblia local')
+    readings.add_argument('--date', type=date.fromisoformat, dest='day')
+    readings.add_argument('--form', choices=('auto', 'proper', 'ordinary'), default='auto')
+    readings.add_argument('-t', '--translation', default='spanishdhh')
     args = parser.parse_args()
     try:
+        if args.command == 'readings':
+            from .daily_text import display
+            return display(getattr(args,'day',None), form=args.form, translation=args.translation)
         result = liturgy.get(getattr(args, 'day', None) or liturgy.today(), refresh=args.command == 'refresh')
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 1 if result['stale'] else 0

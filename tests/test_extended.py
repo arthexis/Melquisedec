@@ -29,6 +29,17 @@ class OfficialTest(unittest.TestCase):
         self.assertFalse(got['text_reuse_permitted'])
         self.assertNotIn('Texto no reproducido', str(got))
 
+    def test_heading_never_caches_prose(self):
+        html = HTML.replace('SALMO RESPONSORIAL Lc 1', 'SALMO RESPONSORIAL Lc 1 texto protegido')
+        got = official.parse(html, date(2026,11,21), official.SOURCE.format(21))
+        self.assertIsNone(got['readings']['psalm'])
+        self.assertNotIn('texto protegido', str(got))
+
+    def test_unsupported_citation_not_truncated(self):
+        for ref in ('Mateo 12, 46-50a', 'Mateo 12, 46-50; 13, 1', 'Mateo 12, 46-50, 52'):
+            self.assertIsNone(official.citation(ref))
+        self.assertEqual(official.citation('Mateo 12, 46-50 (texto omitido)'), 'Mateo 12, 46-50')
+
     def test_wrong_date_rejected(self):
         with self.assertRaises(ValueError):
             official.parse(HTML, date(2027,11,21), official.SOURCE.format(21))

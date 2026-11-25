@@ -47,6 +47,10 @@ def citation(text):
     match = re.search(r'\b([A-ZÁÉÍÓÚa-záéíóúñ]+)\s+(\d{1,3})\s*,\s*(\d{1,3}(?:[-–]\d{1,3})?(?:[.]\s*\d{1,3}(?:[-–]\d{1,3})?)*)', text[:350])
     if not match:
         return None
+    # A partial verse or an unsupported continuation must not be silently truncated.
+    tail = text[match.end():]
+    if re.match(r'(?:[A-Za-z0-9]|\s*[-–,;.:]\s*\d)', tail):
+        return None
     book = match.group(1)
     if book.lower() in ('corintios','tesalonicenses','timoteo','pedro','juan'):
         before = text[:match.start()].lower()
@@ -72,6 +76,11 @@ def parse(html, day, url):
         return ''
     def prefixed(label):
         return next((x for x in parts if x.startswith(label)), '')
+    def heading_reference(label):
+        # Keep a reference only; never cache arbitrary prose appended to a heading.
+        value = prefixed(label)[len(label):].strip()
+        match = re.fullmatch(r'(?:del\s+)?(?:salmo|sal|lc|lucas|jn|juan)\s+\d{1,3}(?:\s*[, :]\s*\d{1,3}(?:[-–]\d{1,3})?(?:[.,]\s*\d{1,3}(?:[-–]\d{1,3})?)*)?', value, re.IGNORECASE)
+        return value if match else None
     header_parts = []
     for item in parts[:4]:
         if any(item.startswith(section) for section in SECTIONS.values()) or item in ('PRIMERA LECTURA', 'EVANGELIO'):
@@ -81,9 +90,9 @@ def parse(html, day, url):
     header = heading.lower()
     readings = {
         'first': citation(following('PRIMERA LECTURA')),
-        'psalm': prefixed('SALMO RESPONSORIAL').replace('SALMO RESPONSORIAL', '').strip() or None,
+        'psalm': heading_reference('SALMO RESPONSORIAL'),
         'second': citation(following('SEGUNDA LECTURA')),
-        'acclamation': prefixed('ACLAMACIÓN ANTES DEL EVANGELIO').replace('ACLAMACIÓN ANTES DEL EVANGELIO', '').strip() or None,
+        'acclamation': heading_reference('ACLAMACIÓN ANTES DEL EVANGELIO'),
         'gospel': citation(following('EVANGELIO'))
     }
     if not readings['first'] or not readings['gospel']:

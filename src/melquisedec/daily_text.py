@@ -41,6 +41,29 @@ BOOKS = {
     'wis':'Wis','sab':'Wis','sabiduria':'Wis',
     'sir':'Sir','eclesiastico':'Sir',
 }
+# Canonical book identifiers used by the installed clible engine.
+BOOK_IDS = dict(zip(
+    'Gen|Exod|Lev|Num|Deut|Josh|Judg|Ruth|1 Sam|2 Sam|1 Kgs|2 Kgs|1 Chr|2 Chr|Ezra|Neh|Esth|Job|Ps|Prov|Eccl|Song|Isa|Jer|Lam|Ezek|Dan|Hos|Joel|Amos|Obad|Jonah|Mic|Nah|Hab|Zeph|Hag|Zech|Mal|Matt|Mark|Luke|John|Acts|Rom|1 Cor|2 Cor|Gal|Eph|Phil|Col|1 Thess|2 Thess|1 Tim|2 Tim|Titus|Phlm|Heb|Jas|1 Pet|2 Pet|1 John|2 John|3 John|Jude|Rev'.split('|'),
+    'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAH HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(), strict=True))
+for canonical in BOOK_IDS:
+    BOOKS[canonical.casefold()] = canonical
+    BOOKS[canonical.casefold().replace(' ', '')] = canonical
+for canonical, aliases in {
+    'Mark':'Marcos|Mc|Mk|Mr', 'Eph':'Ephesians|Efesios|Ef', 'Jas':'James|Santiago|Sant',
+    '1 Thess':'1 Thessalonians|1 Tesalonicenses|1 Tes', '2 Thess':'2 Thessalonians|2 Tesalonicenses|2 Tes',
+    '1 Tim':'1 Timothy|1 Timoteo', '2 Tim':'2 Timothy|2 Timoteo',
+    '1 John':'1 Juan|1 Jn', '2 John':'2 Juan|2 Jn', '3 John':'3 Juan|3 Jn',
+    'Lev':'Leviticus|Levítico|Lv', 'Num':'Numbers|Números|Nm', 'Josh':'Joshua|Josué',
+    'Judg':'Judges|Jueces', 'Ruth':'Rut', '1 Chr':'1 Chronicles|1 Crónicas', '2 Chr':'2 Chronicles|2 Crónicas',
+    'Ezra':'Esdras', 'Neh':'Nehemiah|Nehemías', 'Esth':'Esther|Ester', 'Prov':'Proverbs|Proverbios',
+    'Eccl':'Ecclesiastes|Eclesiastés|Qo', 'Song':'Song of Songs|Cantar', 'Lam':'Lamentations|Lamentaciones',
+    'Hos':'Hosea|Oseas', 'Amos':'Amós', 'Obad':'Obadiah|Abdías', 'Jonah':'Jonás',
+    'Nah':'Nahum', 'Hab':'Habakkuk|Habacuc', 'Zeph':'Zephaniah|Sofonías', 'Hag':'Haggai|Ageo',
+    'Mal':'Malachi|Malaquías', 'Titus':'Tito', 'Phlm':'Philemon|Filemón', 'Jude':'Judas',
+}.items():
+    for alias in aliases.split('|'):
+        BOOKS[''.join(c for c in unicodedata.normalize('NFKD', alias.casefold())
+                      if not unicodedata.combining(c))] = canonical
 ROLES = (('first','Primera lectura'), ('psalm','Salmo o cántico'),
          ('second','Segunda lectura'), ('acclamation','Aclamación'),
          ('gospel','Evangelio'))
@@ -49,14 +72,18 @@ def unaccent(text):
     return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold())
                    if not unicodedata.combining(c)).strip()
 
-def parse_citation(citation):
+def parse_citation(citation, translation="spanishdhh", *, psalm_numbering="hebrew"):
     if not citation: return [], 'Cita ausente'
     m = re.fullmatch(r'(.+?)\s+(\d{1,3})\s*[:,]\s*(\d[\d\s,.\-–]*)', citation.strip())
     if not m: return [], 'No indica versículos específicos; no se imprimirá un capítulo completo'
     book, chapter, verse_spec = m.groups()
     source_book = unaccent(book)
-    book = BOOKS.get(source_book, book.strip())
+    book = BOOKS.get(source_book)
+    if book is None: return [], 'Libro no reconocido; consulte la fuente'
+    if book not in BOOK_IDS: return [], 'Libro sin identificador verificado en la Biblia local'
     chapter = int(chapter)
+    if book == 'Ps' and psalm_numbering != 'hebrew':
+        return [], 'Numeración del salmo no verificada para la Biblia local'
     if not 1 <= chapter <= 150: return [], 'Capítulo inválido'
     ranges = []
     for part in re.split(r'\s*[,.;]\s*', verse_spec.strip()):
@@ -73,12 +100,19 @@ def parse_citation(citation):
     # Local DHH/RV use the English 2:10-13 numbering; the Mexican
     # lectionary prints Zac 2:14-17. Verified against DHH marginal numbering.
     if source_book in ('zac','zacarias') and chapter == 2 and ranges == [(14,17)]:
+        if translation not in ('spanishdhh', 'spa-rv1909'):
+            return [], 'Versificación de Zacarías no verificada para esta traducción'
         ranges = [(10,13)]
         note = 'Equivalencia de numeración: Zac 2,14-17 (litúrgica) = Zac 2,10-13 (Biblia local).'
     return [f'{book} {chapter}:{a}' + (f'-{b}' if b != a else '') for a,b in ranges], note
 
 def select(day, form, data=None):
-    data = data or liturgy.get(day)
+    if form not in ('auto', 'ordinary', 'proper'):
+        raise ValueError('Forma de lecturas no válida')
+    if data is None:
+        data = liturgy.get(day)
+    if data.get('date') and data['date'] != day.isoformat():
+        raise ValueError('La fecha de los datos no coincide con la solicitada')
     if data.get('stale'):
         raise ValueError('Datos litúrgicos caducados: refrescar antes de mostrar lecturas')
     if data.get('coverage',{}).get('completeness') == 'calendar_only':
@@ -114,9 +148,12 @@ def lookup(reference, translation, *, runner=subprocess.run):
             raise ValueError()
     except (ValueError,TypeError,KeyError,AttributeError) as e:
         raise ValueError('Referencia sin versículos válidos en traducción instalada') from e
-    m = re.fullmatch(r'.+?\s+(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?',reference)
+    m = re.fullmatch(r'(.+?)\s+(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?',reference)
     if not m: raise ValueError('Intervalo interno inválido')
-    chapter,a,b=map(int,(m[1],m[2],m[3] or m[2]))
+    expected_book = BOOK_IDS.get(m[1])
+    if expected_book is None or any(x.get('book_id') != expected_book for x in verses):
+        raise ValueError('El motor bíblico devolvió un libro no verificado')
+    chapter,a,b=map(int,(m[2],m[3],m[4] or m[3]))
     found=[(int(x['chapter']),int(x['verse'])) for x in verses]
     if found != [(chapter,v) for v in range(a,b+1)]:
         raise ValueError('El motor bíblico devolvió versículos diferentes de los solicitados')
@@ -143,14 +180,18 @@ def display(day=None, *, form='auto', translation='spanishdhh', out=None):
         if not reference:
             if key == 'second':
                 print('Segunda lectura: no indicada en el formulario seleccionado.',file=out)
+            elif key in ('first', 'psalm', 'gospel'):
+                missing.append(key)
+                print(f'{label}: referencia no disponible en el formulario seleccionado.',file=out)
             continue
         print(f'{label}: {reference}',file=out)
-        segments,note = parse_citation(reference)
+        segments,note = parse_citation(reference, translation,
+                                       psalm_numbering='unverified' if key == 'psalm' and source.startswith('Propias') else 'hebrew')
         if note:
             print(f'  Nota: {note}',file=out)
         if not segments:
             missing.append(key)
-            print('  Texto no mostrado: falta un intervalo de versículos verificable.',file=out)
+            print('  Texto no mostrado: referencia o versificación no verificable.',file=out)
             continue
         seen=set()
         for segment in segments:

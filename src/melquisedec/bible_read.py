@@ -14,7 +14,7 @@ from .read_api import SCHEMA_VERSION, DEFAULT_TRANSLATION, translation_id
 
 # Explicitly reviewed public-domain editions only. Protected editions return
 # reference metadata, not verse text or derived word-frequency lists.
-PUBLIC_TEXT = frozenset(("spablm", "web"))
+PUBLIC_DOMAIN_CANDIDATES = frozenset(("spablm", "web"))
 
 
 @contextmanager
@@ -48,8 +48,10 @@ def page(rows, offset, limit, *, include_text):
 
 
 class BibleReadApi:
-    def __init__(self, conn):
+    def __init__(self, conn, *, verified_text_editions=()):
         self.conn = conn
+        # Deployment verifies provenance and opts in; IDs alone are not proof.
+        self.text_editions = frozenset(verified_text_editions) & PUBLIC_DOMAIN_CANDIDATES
 
     def _translation(self, value):
         tid = translation_id(value)
@@ -64,7 +66,7 @@ class BibleReadApi:
             GROUP BY t.id ORDER BY t.id
         """)
         return {"schema_version": SCHEMA_VERSION, "default_translation_id": DEFAULT_TRANSLATION,
-                "items": [{**dict(row), "text_available": row["id"] in PUBLIC_TEXT} for row in rows]}
+                "items": [{**dict(row), "text_available": row["id"] in self.text_editions} for row in rows]}
 
     def books(self, translation=DEFAULT_TRANSLATION):
         tid = self._translation(translation)
@@ -103,8 +105,8 @@ class BibleReadApi:
                 raise ValueError("invalid_range")
             rows = self._repo().get_verses_in_range(tid, bid, chapter, first, last)
         return {"schema_version": SCHEMA_VERSION, "translation_id": tid,
-                "text_available": tid in PUBLIC_TEXT,
-                **page(rows, offset, limit, include_text=tid in PUBLIC_TEXT)}
+                "text_available": tid in self.text_editions,
+                **page(rows, offset, limit, include_text=tid in self.text_editions)}
 
     def search(self, query, *, mode="phrase", operator="AND", testament=None,
                book_id=None, translation=DEFAULT_TRANSLATION, offset=0, limit=25):
@@ -139,5 +141,5 @@ class BibleReadApi:
         else:
             raise ValueError("invalid_mode")
         return {"schema_version": SCHEMA_VERSION, "translation_id": tid,
-                "text_available": tid in PUBLIC_TEXT,
-                **page(rows, offset, limit, include_text=tid in PUBLIC_TEXT)}
+                "text_available": tid in self.text_editions,
+                **page(rows, offset, limit, include_text=tid in self.text_editions)}

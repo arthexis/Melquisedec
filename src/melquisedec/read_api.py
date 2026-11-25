@@ -1,0 +1,89 @@
+"""Structured, transport-independent Liturgia reading plans.
+
+This layer accepts factual calendar metadata; it never fetches or publishes
+protected text, refreshes a cache, or executes a shell command.
+"""
+from datetime import date
+import re
+
+from .daily_text import ROLES, parse_citation, select
+
+SCHEMA_VERSION = 1
+DEFAULT_TRANSLATION = "spanishdhh"
+
+
+def translation_id(value=DEFAULT_TRANSLATION):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{2,40}", value):
+        raise ValueError("invalid_translation")
+    return DEFAULT_TRANSLATION if value.casefold() == "dhh" else value
+
+
+def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
+    """Return a JSON-ready plan, including unavailable and partial readings.
+
+    Metadata is supplied by the trusted liturgy layer, not by remote clients.
+    Text retrieval is a separate operation governed by edition permissions.
+    """
+    if not isinstance(day, date) or not isinstance(data, dict):
+        raise ValueError("invalid_date")
+    if data.get("date") != day.isoformat() or data.get("calendar") != "mexico":
+        raise ValueError("calendar_mismatch")
+    if form not in ("auto", "ordinary", "proper"):
+        raise ValueError("invalid_form")
+    tid = translation_id(translation)
+    coverage = data.get("coverage") or {}
+    result = {
+        "schema_version": SCHEMA_VERSION,
+        "date": day.isoformat(),
+        "timezone": "America/Monterrey",
+        "calendar": "mexico",
+        "translation_id": tid,
+        "requested_form": form,
+        "selected_form": None,
+        "selection_source": None,
+        "celebration": (data.get("celebration", {}).get("title") or {}).get("es"),
+        "color": data.get("color"),
+        "coverage": coverage.get("completeness", "partial"),
+        "stale": bool(data.get("stale")),
+        "retrieved_at": data.get("retrieved_at"),
+        "sources": [
+            {k: entry[k] for k in ("name", "url", "license", "scope") if k in entry}
+            for entry in data.get("sources", []) if isinstance(entry, dict)
+        ],
+        "readings": [],
+        "status": "available",
+    }
+    if result["stale"]:
+        return {**result, "status": "stale"}
+    if result["coverage"] == "calendar_only":
+        return {**result, "status": "calendar_only"}
+    try:
+        _, citations, source = select(day, form, data=data)
+    except ValueError:
+        return {**result, "status": "form_unavailable"}
+    proper = source.startswith("Propias")
+    result["selected_form"] = "proper" if proper else "ordinary"
+    result["selection_source"] = source
+    for key, label in ROLES:
+        entry = citations.get(key)
+        citation = entry.get("citation") if isinstance(entry, dict) else entry
+        if not isinstance(citation, str) or not citation.strip():
+            if key in ("first", "psalm", "gospel"):
+                result["status"] = "partial"
+                result["readings"].append({
+                    "role": key, "label": label, "citation": None,
+                    "segments": [], "status": "reference_unavailable", "note": None,
+                })
+            continue
+        segments, note = parse_citation(
+            citation, tid,
+            psalm_numbering="unverified" if key == "psalm" and proper else "hebrew",
+        )
+        if not segments:
+            result["status"] = "partial"
+        result["readings"].append({
+            "role": key, "label": label, "citation": citation,
+            "segments": segments, "status": "reference_available" if segments else "unverified",
+            "note": note,
+        })
+    return result

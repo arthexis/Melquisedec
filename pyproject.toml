@@ -10,6 +10,7 @@ requires-python = ">=3.10"
 
 [project.scripts]
 melquisedec = "melquisedec.cli:main"
+melquisedec-liturgia-mcp = "melquisedec.provider:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

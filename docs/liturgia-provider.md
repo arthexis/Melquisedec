@@ -31,3 +31,11 @@ availability contract, joining reading segments to verse results with exact
 versification validation, analytics and comparisons, real disposable SQLite
 tests, request-size/output/time budgets at the transport layer, Android
 integration and physical acceptance. No production registration in this PR.
+
+The `melquisedec-liturgia-mcp` entry point now exposes six bounded stdio
+JSON-RPC tools with explicit read-only annotations. Readings are cache-only:
+missing dates report `cache_unavailable`, expired data reports `stale`.
+Analytics reports installed book/chapter counts, never word frequencies.
+The transport uses a fixed per-user SQLite database and denies all remote
+verse text until an independently reviewed deployment policy is implemented.
+Provider installation and authenticated gateway registration remain separate.

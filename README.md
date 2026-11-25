@@ -32,17 +32,19 @@ El servicio diario actual utiliza únicamente la fuente Ambo de 2026–2027 y no
 
 ## Biblia local: lecturas del día (sin textos en el repositorio)
 
-El comando estable **bible** admite ahora la bandera `--today`, instalada en el wrapper de usuario de `gway-001` por `./scripts/install-user.sh`:
+Por compatibilidad, `bible --today` sigue funcionando con los mismos argumentos.
+
+El comando estable **bible** admite ahora el subcomando `today`, instalada en el wrapper de usuario de `gway-001` por `./scripts/install-user.sh`:
 
 ```sh
-bible --today
-bible --today --translation spanishdhh
-bible --today --form ordinary
-bible --today --form proper
-bible --today --date 2026-11-21
+bible today
+bible today --translation spanishdhh
+bible today --form ordinary
+bible today --form proper
+bible today --date 2026-11-21
 ```
 
-Sin `--today`, los comandos anteriores de `clible-v2` (`bible verse`, `bible seed`, `bible search`, etc.) se delegan al motor clible sin cambiar la base de datos. El wrapper local selecciona `spanishdhh` por omisión en `verse`, `search` y análisis de referencia/capítulo/libro; `-t dhh` equivale a `-t spanishdhh` (también con `--today`). Las traducciones explícitas, `--all`, `--language` y los comandos administrativos conservan su comportamiento. La versión original del wrapper se conserva como `~/.local/bin/bible.before-melquisedec` al instalar por primera vez; se rehúsa sobrescribir un wrapper de procedencia desconocida.
+Sin `today`, los comandos anteriores de `clible-v2` (`bible verse`, `bible seed`, `bible search`, etc.) se delegan al motor clible sin cambiar la base de datos. El wrapper local selecciona `spanishdhh` por omisión en `verse`, `search` y análisis de referencia/capítulo/libro; `-t dhh` equivale a `-t spanishdhh` (también con `today`). Las traducciones explícitas, `--all`, `--language` y los comandos administrativos conservan su comportamiento. La versión original del wrapper se conserva como `~/.local/bin/bible.before-melquisedec` al instalar por primera vez; se rehúsa sobrescribir un wrapper de procedencia desconocida.
 
 La bandera consulta Melquisedec para **identificar las citas** y ejecuta **localmente** `bible verse CITA --json --translation ID` para mostrar cada versículo sin bajar ninguna Biblia ni guardar/copiar su texto en GitHub o en la caché de liturgia. La selección `auto` usa lecturas propias publicadas por Guadalajara solo cuando están verificadas para la fecha y el título de la celebración concuerda con el calendario; si son propias locales diferentes, conserva las referencias feriales salvo que se pida explícitamente `--form proper`. Se muestra la procedencia y se advierte que no queda garantizada la aplicabilidad a Monterrey. `--form ordinary` obliga a Ambo México, y `--form proper` exige una fuente propia verificada; no sustituye lecturas a escondidas.
 

@@ -53,20 +53,68 @@ def cached_plan(day=None, form="auto", translation="spanishdhh"):
                 "coverage": "unavailable", "status": "cache_unavailable", "stale": False,
                 "readings": [], "sources": [], "selected_form": None, "celebration": None}
 
+def attach_passages(plan, api):
+    """Expose complete verified ranges only; no silent edition substitution."""
+    tid = plan["translation_id"]
+    for entry in plan["readings"]:
+        if entry["status"] != "reference_available":
+            continue
+        rows = []
+        complete = True
+        for r in entry["ranges"]:
+            expected = list(range(r["first"], r["last"] + 1))
+            actual = []
+            offset = 0
+            while True:
+                page = api.verse(r["book_id"], r["chapter"], first=r["first"],
+                                 last=r["last"], translation=tid, offset=offset)
+                actual.extend(page["items"])
+                next_offset = page["next_offset"]
+                if next_offset is None:
+                    break
+                offset = next_offset
+            if [(v["book_id"], v["chapter"], v["verse"]) for v in actual] != [
+                (r["book_id"], r["chapter"], n) for n in expected
+            ]:
+                complete = False
+                break
+            rows.extend(actual)
+        if not complete:
+            entry["status"] = "passage_unavailable"
+            plan["status"] = "partial"
+        elif tid in api.text_editions:
+            entry["status"] = "text_available"
+            entry["verses"] = rows
+        else:
+            entry["status"] = "reference_only"
+    return plan
+
 def call(name, args):
     if not isinstance(name, str) or name not in SPECS or not isinstance(args, dict):
         raise ValueError("invalid_tool")
     props, required = SPECS[name]
     if set(args) - props.keys() or not set(required) <= args.keys():
         raise ValueError("invalid_arguments")
-    if name == "readings":
-        return cached_plan(**args)
+    plan = cached_plan(**args) if name == "readings" else None
+    if plan is not None and not plan["readings"]:
+        return plan
     with read_connection(Path.home() / ".local/share/clible/clible.db") as conn:
         # A transaction holds a stable read snapshot while verifying and reading.
         conn.execute("BEGIN")
         tid = translation_id(args.get("translation", "spanishdhh"))
         editions = verified_editions(conn) if name == "translations" or tid == "spablm" else ()
         api = BibleReadApi(conn, verified_text_editions=editions)
+        if name == "readings":
+            try:
+                return attach_passages(plan, api)
+            except ValueError:
+                # Installed edition/book may be missing: retain references explicitly.
+                plan["status"] = "partial"
+                for entry in plan["readings"]:
+                    entry.pop("verses", None)
+                    if entry["status"] in ("reference_available", "text_available"):
+                        entry["status"] = "passage_unavailable"
+                return plan
         if name == "analytics":
             books = api.books(**args)
             return {"schema_version": 1, "translation_id": books["translation_id"],

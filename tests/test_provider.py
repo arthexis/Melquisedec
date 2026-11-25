@@ -43,3 +43,17 @@ class EditionRightsTests(unittest.TestCase):
             conn.execute("INSERT INTO translations VALUES (?,?)", ("spablm", SBLM_SOURCE))
             conn.execute("INSERT INTO verses VALUES (?,?,?,?,?)", ("spablm", "GEN", 1, 1, "fixture"))
             self.assertEqual(verified_editions(conn), ())
+
+class PassageTests(unittest.TestCase):
+    def test_exact_sequence_required_before_returning_text(self):
+        from unittest.mock import Mock
+        api = Mock()
+        api.text_editions = {"spablm"}
+        api.verse.return_value = {"items": [{"book_id": "JHN", "chapter": 1, "verse": 1, "text": "fixture"}], "next_offset": None}
+        plan = {"translation_id": "spablm", "status": "available", "readings": [
+            {"status": "reference_available", "ranges": [{"book_id": "JHN", "chapter": 1, "first": 1, "last": 2}]}]}
+        self.assertEqual(provider.attach_passages(plan, api)["status"], "partial")
+        self.assertNotIn("verses", plan["readings"][0])
+        plan["readings"][0]["ranges"][0]["last"] = 1
+        plan["readings"][0]["status"] = "reference_available"
+        self.assertEqual(provider.attach_passages(plan, api)["readings"][0]["status"], "text_available")

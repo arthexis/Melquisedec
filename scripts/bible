@@ -1,11 +1,64 @@
-#!/bin/sh
-# Managed by Melquisedec; all ordinary clible commands remain unchanged.
-if [ -z "${CLIBLE_DATA_DIR:-}" ]; then
-    export CLIBLE_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/clible"
-fi
-mkdir -p "$CLIBLE_DATA_DIR"
-if [ "$#" -ge 1 ] && [ "$1" = '--today' ]; then
-    shift
-    exec "$HOME/.local/bin/melquisedec" readings "$@"
-fi
-exec "$HOME/.local/bin/clible" "$@"
+#!/usr/bin/python3
+# Managed by Melquisedec; local Bible reading and search defaults.
+import os
+import sys
+from pathlib import Path
+
+DEFAULT = 'spanishdhh'
+
+
+def translation_args(args, *, default=False, multi=False):
+    """Normalize explicit translation options; preserve positional arguments and --."""
+    result = list(args)
+    explicit = False
+    multi_requested = False
+    i = 0
+    while i < len(result):
+        arg = result[i]
+        if arg == '--':
+            break
+        if arg in ('-t', '--translation'):
+            explicit = True
+            if i + 1 < len(result):
+                i += 1
+                if result[i].casefold() == 'dhh':
+                    result[i] = DEFAULT
+        elif arg.startswith('--translation='):
+            explicit = True
+            if arg.partition('=')[2].casefold() == 'dhh':
+                result[i] = '--translation=' + DEFAULT
+        elif arg.startswith('-t') and not arg.startswith('--') and len(arg) > 2:
+            explicit = True
+            if arg[2:].lstrip('=').casefold() == 'dhh':
+                result[i] = '-t' + DEFAULT
+        elif multi and (arg == '--all' or arg == '--language' or arg.startswith('--language=')):
+            multi_requested = True
+            if arg == '--language' and i + 1 < len(result):
+                i += 1
+        i += 1
+    if default and not explicit and not multi_requested:
+        return ['--translation', DEFAULT, *result]
+    return result
+
+
+def main():
+    home = Path.home()
+    if not os.environ.get('CLIBLE_DATA_DIR'):
+        os.environ['CLIBLE_DATA_DIR'] = str(Path(os.environ.get('XDG_DATA_HOME') or home / '.local/share') / 'clible')
+    Path(os.environ['CLIBLE_DATA_DIR']).mkdir(parents=True, exist_ok=True)
+    args = sys.argv[1:]
+    bindir = home / '.local/bin'
+    if args and args[0] == '--today':
+        executable = bindir / 'melquisedec'
+        args = ['readings', *translation_args(args[1:])]
+    else:
+        executable = bindir / 'clible'
+        if args and args[0] in ('verse', 'search'):
+            args = [args[0], *translation_args(args[1:], default=True, multi=args[0] == 'verse')]
+        elif len(args) >= 2 and args[0] == 'analytics' and args[1] in ('reference', 'chapter', 'book'):
+            args = [*args[:2], *translation_args(args[2:], default=True)]
+    os.execv(executable, [str(executable), *args])
+
+
+if __name__ == '__main__':
+    main()

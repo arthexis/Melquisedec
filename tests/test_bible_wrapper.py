@@ -30,6 +30,9 @@ class BibleWrapperTest(unittest.TestCase):
                 (['search','--','-tdhh'], ['clible','search','--translation','spanishdhh','--','-tdhh']),
                 (['seed','list'], ['clible','seed','list']),
                 (['analytics','book','John'], ['clible','analytics','book','--translation','spanishdhh','John']),
+                (['today'], ['melquisedec','readings']),
+                (['today','--date','2026-12-25','--form','proper','-t','dhh'], ['melquisedec','readings','--date','2026-12-25','--form','proper','-t','spanishdhh']),
+                (['today','--help'], ['melquisedec','readings','--help']),
                 (['--today'], ['melquisedec','readings']),
                 (['--today','--translation','dhh'], ['melquisedec','readings','--translation','spanishdhh']),
             ]

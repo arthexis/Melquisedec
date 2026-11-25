@@ -35,6 +35,11 @@ class OfficialTest(unittest.TestCase):
         self.assertIsNone(got['readings']['psalm'])
         self.assertNotIn('texto protegido', str(got))
 
+    def test_unsupported_citation_not_truncated(self):
+        for ref in ('Mateo 12, 46-50a', 'Mateo 12, 46-50; 13, 1', 'Mateo 12, 46-50, 52'):
+            self.assertIsNone(official.citation(ref))
+        self.assertEqual(official.citation('Mateo 12, 46-50 (texto omitido)'), 'Mateo 12, 46-50')
+
     def test_wrong_date_rejected(self):
         with self.assertRaises(ValueError):
             official.parse(HTML, date(2027,11,21), official.SOURCE.format(21))

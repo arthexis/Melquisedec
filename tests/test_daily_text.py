@@ -34,6 +34,13 @@ class CitationTests(unittest.TestCase):
             self.assertEqual(daily_text.display(date(2026,11,22), form='ordinary', out=output), 2)
             self.assertIn('referencia no disponible', output.getvalue())
 
+    def test_recognized_books_and_aliases(self):
+        self.assertEqual(len(daily_text.BOOK_IDS), 66)
+        for ref, expected in [('Mark 1:1','Mark 1:1'), ('Marcos 1,1','Mark 1:1'),
+                              ('Eph 2:8','Eph 2:8'), ('Santiago 1,1','Jas 1:1'),
+                              ('1Thess 1:1','1 Thess 1:1'), ('1 Juan 1,1','1 John 1:1')]:
+            self.assertEqual(daily_text.parse_citation(ref)[0], [expected])
+
     def test_wrong_date_and_invalid_form_rejected(self):
         with self.assertRaisesRegex(ValueError, 'fecha'):
             daily_text.select(date(2026,11,22), 'ordinary', {'date':'2026-11-21'})
@@ -69,6 +76,10 @@ class CitationTests(unittest.TestCase):
             self.assertEqual(args[:3], [daily_text.CLIBLE, 'verse','Luke 1:46-47'])
             return subprocess.CompletedProcess(args,0,json.dumps(sample),'')
         self.assertEqual(len(daily_text.lookup('Luke 1:46-47','spanishdhh',runner=fake)),2)
+        sample['verses'][0]['book_id']='MAT'
+        with self.assertRaisesRegex(ValueError,'libro'):
+            daily_text.lookup('Luke 1:46-47','spanishdhh',runner=fake)
+        sample['verses'][0]['book_id']='LUK'
         sample['verses'][1]['verse']=48
         with self.assertRaisesRegex(ValueError,'diferentes'):
             daily_text.lookup('Luke 1:46-47','spanishdhh',runner=fake)

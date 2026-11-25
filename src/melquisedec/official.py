@@ -47,6 +47,10 @@ def citation(text):
     match = re.search(r'\b([A-ZÁÉÍÓÚa-záéíóúñ]+)\s+(\d{1,3})\s*,\s*(\d{1,3}(?:[-–]\d{1,3})?(?:[.]\s*\d{1,3}(?:[-–]\d{1,3})?)*)', text[:350])
     if not match:
         return None
+    # A partial verse or an unsupported continuation must not be silently truncated.
+    tail = text[match.end():]
+    if re.match(r'(?:[A-Za-z0-9]|\s*[-–,;.:]\s*\d)', tail):
+        return None
     book = match.group(1)
     if book.lower() in ('corintios','tesalonicenses','timoteo','pedro','juan'):
         before = text[:match.start()].lower()

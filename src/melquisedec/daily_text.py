@@ -64,6 +64,27 @@ for canonical, aliases in {
     for alias in aliases.split('|'):
         BOOKS[''.join(c for c in unicodedata.normalize('NFKD', alias.casefold())
                       if not unicodedata.combining(c))] = canonical
+# Explicit additional identifiers shared with clible-v2. Do not translate
+# a missing book into another edition or combine separate Greek additions.
+for code, aliases in {
+    'TOB':'Tob|Tobit|Tobías|Tb', 'JDT':'Judith|Judit|Jdt',
+    'ESG':'Greek Esther|Ester griego|EsthGr', 'DAG':'Greek Daniel|Daniel griego',
+    'WIS':'Wis|Wisdom|Sabiduría|Sab',
+    'SIR':'Sir|Sirach|Sirácide|Eclesiástico|Eclo|Ben Sira', 'BAR':'Baruch|Baruc|Bar',
+    'LJE':'Letter of Jeremiah|Carta de Jeremías|EpJer',
+    'S3Y':'Song of the Three Young Men|Cántico de los tres jóvenes',
+    'SUS':'Susanna|Susana|Sus', 'BEL':'Bel and the Dragon|Bel y el dragón',
+    '1MA':'1 Macc|1 Maccabees|1 Macabeos|1 Mac|1Macc',
+    '2MA':'2 Macc|2 Maccabees|2 Macabeos|2 Mac|2Macc',
+    '3MA':'3 Macc|3 Maccabees|3 Macabeos|3 Mac|3Macc',
+    '4MA':'4 Macc|4 Maccabees|4 Macabeos|4 Mac|4Macc',
+    '1ES':'1 Esdras|1Esd', '2ES':'2 Esdras|2Esd',
+    'MAN':'Prayer of Manasseh|Oración de Manasés|PrMan', 'PS2':'Psalm 151|Salmo 151|Ps151',
+}.items():
+    BOOK_IDS[code] = code
+    for alias in (code, *aliases.split('|')):
+        BOOKS[''.join(c for c in unicodedata.normalize('NFKD', alias.casefold())
+                      if not unicodedata.combining(c))] = code
 ROLES = (('first','Primera lectura'), ('psalm','Salmo o cántico'),
          ('second','Segunda lectura'), ('acclamation','Aclamación'),
          ('gospel','Evangelio'))

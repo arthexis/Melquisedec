@@ -52,6 +52,16 @@ def citation(text):
     if re.match(r'(?:[A-Za-z0-9]|\s*[-–,;.:]\s*\d)', tail):
         return None
     book = match.group(1)
+    if book.lower() == 'macabeos':
+        before = text[:match.start()].lower()
+        explicit = re.search(r'\b([1-4])\s*$', before)
+        ordinal = re.search(r'\b(primer|primero|segundo|tercer|tercero|cuarto)\s+libro\b', before)
+        numbers = {'primer':'1', 'primero':'1', 'segundo':'2', 'tercer':'3', 'tercero':'3', 'cuarto':'4'}
+        a = explicit.group(1) if explicit else None
+        b = numbers[ordinal.group(1)] if ordinal else None
+        if not (a or b) or (a and b and a != b):
+            return None
+        book = (a or b) + ' Macabeos'
     if book.lower() in ('corintios','tesalonicenses','timoteo','pedro','juan'):
         before = text[:match.start()].lower()
         if 'primera carta' in before: book = '1 ' + book.title()

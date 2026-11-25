@@ -35,11 +35,29 @@ class CitationTests(unittest.TestCase):
             self.assertIn('referencia no disponible', output.getvalue())
 
     def test_recognized_books_and_aliases(self):
-        self.assertEqual(len(daily_text.BOOK_IDS), 66)
+        self.assertEqual(len(daily_text.BOOK_IDS), 85)
         for ref, expected in [('Mark 1:1','Mark 1:1'), ('Marcos 1,1','Mark 1:1'),
                               ('Eph 2:8','Eph 2:8'), ('Santiago 1,1','Jas 1:1'),
                               ('1Thess 1:1','1 Thess 1:1'), ('1 Juan 1,1','1 John 1:1')]:
             self.assertEqual(daily_text.parse_citation(ref)[0], [expected])
+
+    def test_deuterocanonical_citations_use_explicit_book_ids(self):
+        for ref, expected in [('Tobías 1,1','TOB 1:1'), ('Sabiduría 2,1-2','WIS 2:1-2'),
+                              ('Sirácide 3,1','SIR 3:1'), ('2 Macabeos 7,1','2MA 7:1'),
+                              ('Daniel griego 13,1','DAG 13:1'), ('Daniel 13,1','Dan 13:1')]:
+            self.assertEqual(daily_text.parse_citation(ref)[0], [expected])
+        self.assertFalse(daily_text.parse_citation('Macabeos 1,1')[0])
+
+    def test_deuterocanonical_lookup_never_substitutes_translation(self):
+        def missing(args, **kwargs):
+            self.assertEqual(args, [daily_text.CLIBLE,'verse','TOB 1:1','--json','--translation','spanishdhh'])
+            return subprocess.CompletedProcess(args,1,'','')
+        with self.assertRaises(ValueError):
+            daily_text.lookup('TOB 1:1','spanishdhh',runner=missing)
+        def present(args, **kwargs):
+            self.assertEqual(args[-1], 'spablm')
+            return subprocess.CompletedProcess(args,0,json.dumps({'verses':[{'book_id':'TOB','chapter':1,'verse':1,'text':'fixture'}]}),'')
+        self.assertEqual(daily_text.lookup('TOB 1:1','spablm',runner=present)[0]['book_id'],'TOB')
 
     def test_wrong_date_and_invalid_form_rejected(self):
         with self.assertRaisesRegex(ValueError, 'fecha'):

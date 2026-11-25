@@ -40,6 +40,12 @@ class OfficialTest(unittest.TestCase):
             self.assertIsNone(official.citation(ref))
         self.assertEqual(official.citation('Mateo 12, 46-50 (texto omitido)'), 'Mateo 12, 46-50')
 
+    def test_maccabees_requires_explicit_book_number(self):
+        self.assertEqual(official.citation('Del segundo libro de los Macabeos 7, 1-2'), '2 Macabeos 7, 1-2')
+        self.assertEqual(official.citation('1 Macabeos 1, 1'), '1 Macabeos 1, 1')
+        self.assertIsNone(official.citation('Macabeos 1, 1'))
+        self.assertIsNone(official.citation('Del segundo libro de 1 Macabeos 1, 1'))
+
     def test_wrong_date_rejected(self):
         with self.assertRaises(ValueError):
             official.parse(HTML, date(2027,11,21), official.SOURCE.format(21))

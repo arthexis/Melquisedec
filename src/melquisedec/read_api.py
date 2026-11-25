@@ -6,7 +6,7 @@ protected text, refreshes a cache, or executes a shell command.
 from datetime import date
 import re
 
-from .daily_text import ROLES, parse_citation, select
+from .daily_text import BOOK_IDS, ROLES, parse_citation, select
 
 SCHEMA_VERSION = 1
 DEFAULT_TRANSLATION = "spanishdhh"
@@ -72,7 +72,7 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
                 result["status"] = "partial"
                 result["readings"].append({
                     "role": key, "label": label, "citation": None,
-                    "segments": [], "status": "reference_unavailable", "note": None,
+                    "segments": [], "ranges": [], "status": "reference_unavailable", "note": None,
                 })
             continue
         segments, note = parse_citation(
@@ -81,9 +81,14 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
         )
         if not segments:
             result["status"] = "partial"
+        ranges = []
+        for segment in segments:
+            book, chapter, first, last = re.fullmatch(r"(.+?)\s+(\d+):(\d+)(?:-(\d+))?", segment).groups()
+            ranges.append({"book_id": BOOK_IDS[book], "chapter": int(chapter),
+                           "first": int(first), "last": int(last or first)})
         result["readings"].append({
             "role": key, "label": label, "citation": citation,
-            "segments": segments, "status": "reference_available" if segments else "unverified",
+            "segments": segments, "ranges": ranges, "status": "reference_available" if segments else "unverified",
             "note": note,
         })
     return result

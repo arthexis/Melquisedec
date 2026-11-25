@@ -48,7 +48,7 @@ def main():
     Path(os.environ['CLIBLE_DATA_DIR']).mkdir(parents=True, exist_ok=True)
     args = sys.argv[1:]
     bindir = home / '.local/bin'
-    if args and args[0] == '--today':
+    if args and args[0] in ('today', '--today'):
         executable = bindir / 'melquisedec'
         args = ['readings', *translation_args(args[1:])]
     else:
@@ -57,6 +57,8 @@ def main():
             args = [args[0], *translation_args(args[1:], default=True, multi=args[0] == 'verse')]
         elif len(args) >= 2 and args[0] == 'analytics' and args[1] in ('reference', 'chapter', 'book'):
             args = [*args[:2], *translation_args(args[2:], default=True)]
+    if args == ['--help'] or not args:
+        print('Daily liturgical readings: bible today [--date YYYY-MM-DD] [--form auto|ordinary|proper] [-t TRANSLATION]', flush=True)
     os.execv(executable, [str(executable), *args])
 
 

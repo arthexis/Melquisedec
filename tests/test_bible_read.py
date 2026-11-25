@@ -21,6 +21,8 @@ class BibleReadTests(unittest.TestCase):
                 INSERT INTO books VALUES ('JHN','John','NT',1), ('TOB','Tobit','DEU',2);
                 INSERT INTO verses VALUES ('spanishdhh','JHN',1,1,'synthetic restricted'),
                     ('spablm','JHN',1,1,'synthetic public'), ('spablm','TOB',1,1,'synthetic public');
+                CREATE VIRTUAL TABLE verses_fts USING fts5(text, content='verses', content_rowid='rowid');
+                INSERT INTO verses_fts(verses_fts) VALUES ('rebuild');
             """)
 
     def api(self, conn, verified=()):
@@ -62,8 +64,11 @@ class BibleReadTests(unittest.TestCase):
         with read_connection(self.path) as conn:
             api, repo = self.api(conn)
             result = api.search('word" OR other', translation="dhh", testament="DEU")
-            repo.search_text.assert_called_once_with('"word"" OR other"', "spanishdhh", book_ids=("TOB",))
+            self.assertEqual(result["total"], 0)
+            result = api.search("synthetic", translation="dhh", limit=1)
+            self.assertEqual(result["total"], 1)
             self.assertIsNone(result["items"][0]["text"])
+            self.assertEqual(api.search("synthetic", translation="spablm", testament="DEU")["total"], 1)
             with self.assertRaisesRegex(ValueError, "invalid_scope"):
                 api.search("word", testament="NT", book_id="JHN")
             with self.assertRaisesRegex(ValueError, "invalid_wildcard"):

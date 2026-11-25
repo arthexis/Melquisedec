@@ -121,14 +121,14 @@ class BibleReadApi:
                 "SELECT id FROM books WHERE testament=?", (testament,)))
         elif book_id:
             scope["book_id"] = self._book(book_id)
-        repo = self._repo()
         if mode == "wildcard":
             # One wildcard maximum: keep the existing escaped clible syntax
             # but bound regex work for remotely supplied input.
             if len(query) > 48 or query.count("*") + query.count("?") > 1 or not any(c.isalnum() for c in query):
                 raise ValueError("invalid_wildcard")
             from clible.services.search_query import SearchQuery
-            rows = repo.search_wildcard(SearchQuery([query], mode="wildcard").to_regex_pattern(), tid, **scope)
+            match = SearchQuery([query], mode="wildcard").to_regex_pattern()
+            source, condition = "verses v", "v.text REGEXP ?"
         elif mode in ("phrase", "words"):
             if operator not in ("AND", "OR", "NOT"):
                 raise ValueError("invalid_operator")
@@ -137,9 +137,36 @@ class BibleReadApi:
                 raise ValueError("invalid_query")
             # Quote each term so user input cannot inject FTS expressions.
             quoted = ['"' + term.replace('"', '""') + '"' for term in terms]
-            rows = repo.search_text((" " + operator + " ").join(quoted), tid, **scope)
+            match = (" " + operator + " ").join(quoted)
+            # Force FTS first: SQLite 3.40 otherwise scans each translation row.
+            source, condition = "verses_fts f CROSS JOIN verses v ON v.rowid=f.rowid", "f.text MATCH ?"
         else:
             raise ValueError("invalid_mode")
-        return {"schema_version": SCHEMA_VERSION, "translation_id": tid,
-                "text_available": tid in self.text_editions,
-                **page(rows, offset, limit, include_text=tid in self.text_editions)}
+        return self._search_page(source, condition, match, tid, scope, offset, limit)
+
+    def _search_page(self, source, condition, match, tid, scope, offset, limit):
+        # Validate pagination before running any expensive query.
+        page([], offset, limit, include_text=False)
+        args = [match, tid]
+        where = condition + " AND v.translation_id=?"
+        if "book_ids" in scope:
+            ids = scope["book_ids"]
+            if not ids:
+                where += " AND 0"
+            else:
+                where += " AND v.book_id IN (" + ",".join("?" for _ in ids) + ")"
+                args.extend(ids)
+        elif "book_id" in scope:
+            where += " AND v.book_id=?"
+            args.append(scope["book_id"])
+        base = " FROM " + source + " WHERE " + where
+        total = self.conn.execute("SELECT count(*)" + base, args).fetchone()[0]
+        allowed = tid in self.text_editions
+        text = "v.text" if allowed else "NULL AS text"
+        rows = self.conn.execute(
+            "SELECT v.book_id,v.chapter,v.verse," + text + base +
+            " ORDER BY v.book_id,v.chapter,v.verse LIMIT ? OFFSET ?", [*args, limit, offset]
+        )
+        return {"schema_version": SCHEMA_VERSION, "translation_id": tid, "text_available": allowed,
+                "items": [dict(row) for row in rows], "total": total,
+                "next_offset": offset + limit if offset + limit < total else None}

@@ -7,6 +7,7 @@ from pathlib import Path
 from . import liturgy
 from .bible_read import BibleReadApi, read_connection
 from .read_api import reading_plan, translation_id
+from .edition_rights import verified_editions
 
 MAX = 256 * 1024
 T = {"type": "string", "maxLength": 40}
@@ -61,7 +62,11 @@ def call(name, args):
     if name == "readings":
         return cached_plan(**args)
     with read_connection(Path.home() / ".local/share/clible/clible.db") as conn:
-        api = BibleReadApi(conn)
+        # A transaction holds a stable read snapshot while verifying and reading.
+        conn.execute("BEGIN")
+        tid = translation_id(args.get("translation", "spanishdhh"))
+        editions = verified_editions(conn) if name == "translations" or tid == "spablm" else ()
+        api = BibleReadApi(conn, verified_text_editions=editions)
         if name == "analytics":
             books = api.books(**args)
             return {"schema_version": 1, "translation_id": books["translation_id"],

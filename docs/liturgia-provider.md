@@ -39,3 +39,10 @@ Analytics reports installed book/chapter counts, never word frequencies.
 The transport uses a fixed per-user SQLite database and denies all remote
 verse text until an independently reviewed deployment policy is implemented.
 Provider installation and authenticated gateway registration remain separate.
+
+Reviewed SBLM opt-in: eBible.org identifies edition spablm (2026-10-30)
+as public domain and a draft in revision. The exact imported USFX digest
+and canonical ordered verse-row digest are pinned in edition_rights.py.
+Both disposable and installed imports matched 38,058 verses / 81 books.
+A changed or unrecognized edition remains references-only. DHH remains
+default and references-only; SBLM must be explicitly selected.

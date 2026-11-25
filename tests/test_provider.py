@@ -32,3 +32,14 @@ class ProviderTests(unittest.TestCase):
             reply = provider.response(req)
         self.assertTrue(reply["result"]["isError"])
         self.assertNotIn("private", json.dumps(reply))
+
+class EditionRightsTests(unittest.TestCase):
+    def test_same_id_and_source_do_not_authorize_modified_text(self):
+        import sqlite3
+        from melquisedec.edition_rights import verified_editions, SBLM_SOURCE
+        with sqlite3.connect(":memory:") as conn:
+            conn.execute("CREATE TABLE translations(id,source_url)")
+            conn.execute("CREATE TABLE verses(translation_id,book_id,chapter,verse,text)")
+            conn.execute("INSERT INTO translations VALUES (?,?)", ("spablm", SBLM_SOURCE))
+            conn.execute("INSERT INTO verses VALUES (?,?,?,?,?)", ("spablm", "GEN", 1, 1, "fixture"))
+            self.assertEqual(verified_editions(conn), ())

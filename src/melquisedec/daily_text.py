@@ -49,14 +49,17 @@ def unaccent(text):
     return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold())
                    if not unicodedata.combining(c)).strip()
 
-def parse_citation(citation):
+def parse_citation(citation, translation="spanishdhh", *, psalm_numbering="hebrew"):
     if not citation: return [], 'Cita ausente'
     m = re.fullmatch(r'(.+?)\s+(\d{1,3})\s*[:,]\s*(\d[\d\s,.\-–]*)', citation.strip())
     if not m: return [], 'No indica versículos específicos; no se imprimirá un capítulo completo'
     book, chapter, verse_spec = m.groups()
     source_book = unaccent(book)
-    book = BOOKS.get(source_book, book.strip())
+    book = BOOKS.get(source_book)
+    if book is None: return [], 'Libro no reconocido; consulte la fuente'
     chapter = int(chapter)
+    if book == 'Ps' and psalm_numbering != 'hebrew':
+        return [], 'Numeración del salmo no verificada para la Biblia local'
     if not 1 <= chapter <= 150: return [], 'Capítulo inválido'
     ranges = []
     for part in re.split(r'\s*[,.;]\s*', verse_spec.strip()):
@@ -73,12 +76,19 @@ def parse_citation(citation):
     # Local DHH/RV use the English 2:10-13 numbering; the Mexican
     # lectionary prints Zac 2:14-17. Verified against DHH marginal numbering.
     if source_book in ('zac','zacarias') and chapter == 2 and ranges == [(14,17)]:
+        if translation not in ('spanishdhh', 'spa-rv1909'):
+            return [], 'Versificación de Zacarías no verificada para esta traducción'
         ranges = [(10,13)]
         note = 'Equivalencia de numeración: Zac 2,14-17 (litúrgica) = Zac 2,10-13 (Biblia local).'
     return [f'{book} {chapter}:{a}' + (f'-{b}' if b != a else '') for a,b in ranges], note
 
 def select(day, form, data=None):
-    data = data or liturgy.get(day)
+    if form not in ('auto', 'ordinary', 'proper'):
+        raise ValueError('Forma de lecturas no válida')
+    if data is None:
+        data = liturgy.get(day)
+    if data.get('date') and data['date'] != day.isoformat():
+        raise ValueError('La fecha de los datos no coincide con la solicitada')
     if data.get('stale'):
         raise ValueError('Datos litúrgicos caducados: refrescar antes de mostrar lecturas')
     if data.get('coverage',{}).get('completeness') == 'calendar_only':
@@ -143,14 +153,18 @@ def display(day=None, *, form='auto', translation='spanishdhh', out=None):
         if not reference:
             if key == 'second':
                 print('Segunda lectura: no indicada en el formulario seleccionado.',file=out)
+            elif key in ('first', 'psalm', 'gospel'):
+                missing.append(key)
+                print(f'{label}: referencia no disponible en el formulario seleccionado.',file=out)
             continue
         print(f'{label}: {reference}',file=out)
-        segments,note = parse_citation(reference)
+        segments,note = parse_citation(reference, translation,
+                                       psalm_numbering='unverified' if key == 'psalm' and source.startswith('Propias') else 'hebrew')
         if note:
             print(f'  Nota: {note}',file=out)
         if not segments:
             missing.append(key)
-            print('  Texto no mostrado: falta un intervalo de versículos verificable.',file=out)
+            print('  Texto no mostrado: referencia o versificación no verificable.',file=out)
             continue
         seen=set()
         for segment in segments:

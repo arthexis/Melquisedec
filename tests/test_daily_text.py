@@ -20,6 +20,26 @@ class CitationTests(unittest.TestCase):
         refs, reason = daily_text.parse_citation('Lc 1')
         self.assertFalse(refs)
         self.assertIn('versículos', reason)
+    def test_unverified_translation_and_psalm_numbering_fail_closed(self):
+        self.assertFalse(daily_text.parse_citation('Zacarías 2,14-17', 'web')[0])
+        self.assertFalse(daily_text.parse_citation('Sal 143,1-2', psalm_numbering='unverified')[0])
+        self.assertEqual(daily_text.parse_citation('Ps 144:1-2')[0], ['Ps 144:1-2'])
+        self.assertFalse(daily_text.parse_citation('LibroDesconocido 1:1')[0])
+        self.assertFalse(daily_text.parse_citation('Ps 23:1a')[0])
+
+    def test_missing_required_reference_is_partial(self):
+        data = {'date':'2026-11-22', 'readings':{'first':{'citation':'Rev 1:1'}}, 'stale':False}
+        with patch.object(daily_text.liturgy, 'get', return_value=data), patch.object(daily_text, 'lookup', return_value=[{'book_id':'REV','chapter':1,'verse':1,'text':'fixture'}]):
+            output = io.StringIO()
+            self.assertEqual(daily_text.display(date(2026,11,22), form='ordinary', out=output), 2)
+            self.assertIn('referencia no disponible', output.getvalue())
+
+    def test_wrong_date_and_invalid_form_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'fecha'):
+            daily_text.select(date(2026,11,22), 'ordinary', {'date':'2026-11-21'})
+        with self.assertRaisesRegex(ValueError, 'Forma'):
+            daily_text.select(date(2026,11,22), 'invalid', {})
+
     def test_proper_requires_exact_date(self):
         fake={'readings':{'gospel':{'citation':'Luke 20:27-40'}},
               'official_metadata':{'verified_date':'2026-11-21','readings_form':'proper','observance_heading':'Memoria Presentación de la Santísima Virgen María','readings':{'gospel':'Mateo 12,46-50'}},'celebration':{'title':{'es':'Presentación de la Santísima Virgen María'}}}

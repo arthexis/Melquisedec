@@ -25,7 +25,17 @@ class DhhLinkTests(unittest.TestCase):
         self.assertEqual([(x["first"], x["last"]) for x in r], [(1, 2), (3, 5), (6, 7)])
         self.assertIn("versículo completo", note)
         self.assertFalse(dhh_passages("Ps 84:3", psalm_numbering="unverified")[0])
-        self.assertFalse(dhh_passages("Ps 85:3")[0])
+        self.assertEqual(dhh_passages("Ps 85:3")[0][0]["first"], 2)
+        self.assertEqual(dhh_passages("Ps 51:3-5")[0][0]["first"], 1)
+        self.assertEqual(dhh_passages("Ps 23:1b-3a")[0][0]["first"], 1)
+        self.assertFalse(dhh_passages("Ps 51:1")[0])
+        self.assertFalse(dhh_passages("Ps 95:12")[0])
+        from melquisedec.dhh_psalms import PSALM_OFFSETS, PSALM_LAST
+        self.assertEqual(len(PSALM_LAST), 150)
+        for chapter, last in enumerate(PSALM_LAST, 1):
+            source_last = last - PSALM_OFFSETS[chapter]
+            self.assertEqual(dhh_passages(f"Ps {chapter}:{source_last}")[0][0]["last"], last)
+            self.assertFalse(dhh_passages(f"Ps {chapter}:{source_last+1}")[0])
 
     def test_deuterocanonical_and_invalid_refs(self):
         for citation, bid in [("Tobías 1,1", "TOB"), ("Judit 2:1", "JDT"),

@@ -66,14 +66,18 @@ def attach_passages(plan, api):
             actual = []
             offset = 0
             while True:
-                page = api.verse(r["book_id"], r["chapter"], first=r["first"],
-                                 last=r["last"], translation=tid, offset=offset)
+                try:
+                    page = api.verse(r["book_id"], r["chapter"], first=r["first"],
+                                     last=r["last"], translation=tid, offset=offset)
+                except ValueError:
+                    complete = False
+                    break
                 actual.extend(page["items"])
                 next_offset = page["next_offset"]
                 if next_offset is None:
                     break
                 offset = next_offset
-            if [(v["book_id"], v["chapter"], v["verse"]) for v in actual] != [
+            if not complete or [(v["book_id"], v["chapter"], v["verse"]) for v in actual] != [
                 (r["book_id"], r["chapter"], n) for n in expected
             ]:
                 complete = False

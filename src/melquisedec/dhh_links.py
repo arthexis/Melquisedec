@@ -11,9 +11,11 @@ from .daily_text import BOOKS, BOOK_IDS, unaccent
 # source numbering is not verified must not be guessed.
 ONLINE_BOOKS = frozenset(list(BOOK_IDS.values())[:66]) | frozenset(
     ("TOB", "JDT", "WIS", "SIR", "BAR", "1MA", "2MA", "ESG", "LJE", "SUS", "BEL"))
-# Reviewed Ambo/Hebrew -> displayed DHH verse numbering, per Psalm.
-# No blanket offset; unknown Psalms fail closed.
-PSALM_OFFSETS = {1: 0, 84: -1, 95: 0, 119: 0}
+# Hebrew/Ambo -> displayed DHH English-scheme numbering; chapter-specific
+# numeric metadata derived from Copenhagen Alliance standard eng.json, pinned
+# revision 519af776ab65d89a51e37f750779250f940459ef (CC BY-SA 4.0).
+# See docs/dhh-versification.md for provenance, limits, and attribution.
+from .dhh_psalms import PSALM_OFFSETS, PSALM_LAST
 SINGLE_CHAPTER = frozenset(("OBA", "PHM", "2JN", "3JN", "JUD", "LJE", "SUS", "BEL"))
 VERSE = r"\d{1,3}[a-e]{0,3}"
 PART = re.compile(rf"(?:(\d{{1,3}}):)?({VERSE})(?:-((?:\d{{1,3}}:)?)({VERSE}))?")
@@ -77,7 +79,7 @@ def dhh_passages(citation, *, psalm_numbering="hebrew"):
                 return [], None
             shift = PSALM_OFFSETS[ch]
             a, b = a + shift, b + shift
-            if a < 1:
+            if not 1 <= a <= b <= PSALM_LAST[ch - 1]:
                 return [], None
             if shift:
                 notes.append(f"Salmo {ch}: numeración DHH ajustada ({shift:+d}).")

@@ -9,6 +9,7 @@ import sys
 import unicodedata
 from datetime import date
 from . import liturgy
+from .dhh_psalms import PSALM_LAST, PSALM_OFFSETS
 
 CLIBLE = '/home/arthe/.local/bin/bible'  # stable wrapper sets CLIBLE_DATA_DIR
 BOOKS = {
@@ -118,6 +119,13 @@ def parse_citation(citation, translation="spanishdhh", *, psalm_numbering="hebre
         ranges.append((lo,hi))
     if not ranges: return [], 'Referencia sin intervalos de versículos'
     note = None
+    if book == 'Ps' and translation == 'spanishdhh':
+        shift = PSALM_OFFSETS[chapter]
+        ranges = [(lo + shift, hi + shift) for lo, hi in ranges]
+        if any(not 1 <= lo <= hi <= PSALM_LAST[chapter - 1] for lo, hi in ranges):
+            return [], 'Intervalo de salmo no verificable en DHH'
+        if shift:
+            note = f'Equivalencia de numeración: Salmo {chapter}, desplazamiento DHH {shift:+d}.'
     # Local DHH/RV use the English 2:10-13 numbering; the Mexican
     # lectionary prints Zac 2:14-17. Verified against DHH marginal numbering.
     if source_book in ('zac','zacarias') and chapter == 2 and ranges == [(14,17)]:

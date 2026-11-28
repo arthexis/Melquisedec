@@ -7,6 +7,7 @@ from datetime import date
 import re
 
 from .daily_text import BOOK_IDS, ROLES, parse_citation, select
+from .dhh_links import dhh_passages
 
 SCHEMA_VERSION = 1
 DEFAULT_TRANSLATION = "spanishdhh"
@@ -86,8 +87,12 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
             book, chapter, first, last = re.fullmatch(r"(.+?)\s+(\d+):(\d+)(?:-(\d+))?", segment).groups()
             ranges.append({"book_id": BOOK_IDS[book], "chapter": int(chapter),
                            "first": int(first), "last": int(last or first)})
+        external, external_note = dhh_passages(
+            citation, psalm_numbering="unverified" if key == "psalm" and proper else "hebrew",
+        ) if tid == DEFAULT_TRANSLATION else ([], None)
         result["readings"].append({
             "role": key, "label": label, "citation": citation,
+            "dhh_passages": external, "dhh_note": external_note,
             "segments": segments, "ranges": ranges, "status": "reference_available" if segments else "unverified",
             "note": note,
         })

@@ -17,7 +17,7 @@ jobs:
       - run: npm ci --prefix tools/romcal --omit=dev --ignore-scripts --no-audit
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
-      - run: bash -n scripts/install-user.sh
+      - run: bash -n scripts/install-user.sh scripts/install-provider.sh scripts/provider-pin.sh
       - run: node tools/romcal/calendar.cjs 2028-12-12 | python -c "import json,sys; a=json.load(sys.stdin); assert a['calendar']=='mexico' and a['primary']['rank']=='SOLEMNITY'"
       - run: MELQUISEDEC_ROMCAL_SCRIPT=$PWD/tools/romcal/calendar.cjs python -m melquisedec.cli date 2028-12-12 | python -c "import json,sys; d=json.load(sys.stdin); assert d['coverage']['completeness']=='calendar_only' and d['readings']['first'] is None"
       - run: python -m py_compile scripts/bible

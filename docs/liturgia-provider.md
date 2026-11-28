@@ -46,3 +46,21 @@ and canonical ordered verse-row digest are pinned in edition_rights.py.
 Both disposable and installed imports matched 38,058 verses / 81 books.
 A changed or unrecognized edition remains references-only. DHH remains
 default and references-only; SBLM must be explicitly selected.
+
+### Reviewed pin migration and rollback
+
+On gway-001, use the existing owner-only installer from a clean reviewed
+checkout on main. A replacement requires the exact previously installed
+revision: `scripts/install-provider.sh NEW_SHA --expected-current OLD_SHA`.
+The old release remains immutable and runnable. The installer checks the
+canonical previous manifest, verifies both providers' six read-only tools,
+serializes cooperating invocations using the owner lock and atomically
+renames a same-directory staged manifest. If local post-swap verification
+fails it restores the pre-staged previous manifest only if the current bytes
+still match the new pin. Repeating the same installed revision is a no-op
+after a local tool check. Verify the live authenticated federated catalog and
+readings separately; local success alone is not federation convergence.
+On failed live acceptance, roll back using the same reviewed installer:
+`scripts/install-provider.sh OLD_SHA --expected-current NEW_SHA`.
+No DB, cache, timer, credentials, permissions or other provider changes.
+Do not bypass the expected-current check or overwrite a changed third pin.

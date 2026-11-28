@@ -16,6 +16,14 @@ class CitationTests(unittest.TestCase):
                          ['1 Cor 15:20-26', '1 Cor 15:28'])
         self.assertEqual(daily_text.parse_citation('Ps 119:14, 24, 72, 103, 111, 131')[0],
                          ['Ps 119:14','Ps 119:24','Ps 119:72','Ps 119:103','Ps 119:111','Ps 119:131'])
+    def test_local_dhh_psalm_versification(self):
+        self.assertEqual(daily_text.parse_citation('Ps 84:3-4')[0], ['Ps 84:2-3'])
+        self.assertEqual(daily_text.parse_citation('Ps 51:3-5')[0], ['Ps 51:1-3'])
+        self.assertEqual(daily_text.parse_citation('Ps 95:1-2')[0], ['Ps 95:1-2'])
+        self.assertFalse(daily_text.parse_citation('Ps 51:1')[0])
+        self.assertFalse(daily_text.parse_citation('Ps 95:12')[0])
+        self.assertEqual(daily_text.parse_citation('Ps 84:3-4', 'spablm')[0], ['Ps 84:3-4'])
+
     def test_underspecified_canticle_is_never_whole_chapter(self):
         refs, reason = daily_text.parse_citation('Lc 1')
         self.assertFalse(refs)

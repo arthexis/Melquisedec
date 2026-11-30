@@ -27,7 +27,7 @@ SPECS = {
 def declarations():
     return [{"name": name, "description": "Read Liturgia " + name,
              "inputSchema": {"type": "object", "properties": props, "required": required, "additionalProperties": False},
-             "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}}
+             "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": name == "readings"}}
             for name, (props, required) in SPECS.items()]
 
 def cached_plan(day=None, form="auto", translation="spanishdhh"):
@@ -45,10 +45,21 @@ def cached_plan(day=None, form="auto", translation="spanishdhh"):
         if not isinstance(data, dict):
             raise ValueError("invalid_cache")
         stamp = datetime.fromisoformat(data["retrieved_at"])
-        age = (datetime.now(timezone.utc) - stamp).total_seconds()
-        data["stale"] = bool(data.get("stale")) or not 0 <= age < liturgy.TTL
+        now = datetime.now(timezone.utc)
+        age = (now - stamp).total_seconds()
+        historical = day < now.astimezone(liturgy.TZ).date()
+        # An archived celebration does not expire at the next midnight/TTL.
+        # Explicit stale markers and future timestamps remain suspect.
+        data["stale"] = bool(data.get("stale")) or age < 0 or (not historical and age >= liturgy.TTL)
         return reading_plan(day, data, form=form, translation=tid)
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    # A miss is not proof the readings don't exist. Read only the fixed
+    # public Ambo reference source; do not mutate the owner cache.
+    try:
+        data = liturgy.reference_snapshot(day)
+        return reading_plan(day, data, form=form, translation=tid)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {"schema_version": 1, "date": day.isoformat(), "translation_id": tid,
                 "coverage": "unavailable", "status": "cache_unavailable", "stale": False,
                 "readings": [], "sources": [], "selected_form": None, "celebration": None}
@@ -85,7 +96,8 @@ def attach_passages(plan, api):
             rows.extend(actual)
         if not complete:
             entry["status"] = "passage_unavailable"
-            plan["status"] = "partial"
+            if not plan.get("stale"):
+                plan["status"] = "partial"
         elif tid in api.text_editions:
             entry["status"] = "text_available"
             entry["verses"] = rows
@@ -102,28 +114,43 @@ def call(name, args):
     plan = cached_plan(**args) if name == "readings" else None
     if plan is not None and not plan["readings"]:
         return plan
-    with read_connection(Path.home() / ".local/share/clible/clible.db") as conn:
-        # A transaction holds a stable read snapshot while verifying and reading.
-        conn.execute("BEGIN")
-        tid = translation_id(args.get("translation", "spanishdhh"))
-        editions = verified_editions(conn) if name == "translations" or tid == "spablm" else ()
-        api = BibleReadApi(conn, verified_text_editions=editions)
-        if name == "readings":
-            try:
-                return attach_passages(plan, api)
-            except ValueError:
-                # Installed edition/book may be missing: retain references explicitly.
-                plan["status"] = "partial"
-                for entry in plan["readings"]:
-                    entry.pop("verses", None)
-                    if entry["status"] in ("reference_available", "text_available"):
-                        entry["status"] = "passage_unavailable"
-                return plan
-        if name == "analytics":
-            books = api.books(**args)
-            return {"schema_version": 1, "translation_id": books["translation_id"],
-                    "books": len(books["items"]), "chapters": sum(len(b["chapters"]) for b in books["items"])}
-        return getattr(api, name)(**args)
+    try:
+        with read_connection(Path.home() / ".local/share/clible/clible.db") as conn:
+            # A transaction holds a stable read snapshot while verifying and reading.
+            conn.execute("BEGIN")
+            tid = translation_id(args.get("translation", "spanishdhh"))
+            editions = verified_editions(conn) if name == "translations" or tid == "spablm" else ()
+            api = BibleReadApi(conn, verified_text_editions=editions)
+            if name == "readings":
+                try:
+                    return attach_passages(plan, api)
+                except ValueError:
+                    # Installed edition/book may be missing: retain references explicitly.
+                    if not plan.get("stale"):
+                        plan["status"] = "partial"
+                    for entry in plan["readings"]:
+                        entry.pop("verses", None)
+                        if entry["status"] in ("reference_available", "text_available"):
+                            entry["status"] = "passage_unavailable"
+                    return plan
+            if name == "analytics":
+                books = api.books(**args)
+                return {"schema_version": 1, "translation_id": books["translation_id"],
+                        "books": len(books["items"]), "chapters": sum(len(b["chapters"]) for b in books["items"])}
+            return getattr(api, name)(**args)
+    except (OSError, sqlite3.Error, ImportError, RuntimeError):
+        if plan is None:
+            raise
+        # Reference navigation remains usable if the local Bible is offline.
+        # Never imply that text or local verse coverage was verified.
+        if not plan.get("stale"):
+            plan["status"] = "partial"
+        for entry in plan["readings"]:
+            entry.pop("verses", None)
+            if entry["status"] in ("reference_available", "text_available", "reference_only"):
+                entry["status"] = "passage_unavailable"
+        return plan
+
 
 def tool_result(value, error=False):
     body = json.dumps(value, ensure_ascii=False)

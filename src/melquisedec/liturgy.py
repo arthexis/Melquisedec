@@ -7,7 +7,7 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.error import URLError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo('America/Monterrey')
@@ -60,6 +60,25 @@ def fetch(url):
     with urlopen(request, timeout=10) as response:
         return json.load(response)
 
+
+
+# MCP date navigation may read the already-approved public reference dataset,
+# never fetch arbitrary URLs or write the owner cache.
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def reference_snapshot(day):
+    if not 2026 <= day.year <= 2027:
+        raise ValueError('Reference provider coverage is 2026–2027')
+    url = f'{BASE}/{day.year}/{day.isoformat()}.json'
+    request = Request(url, headers={'User-Agent': 'Melquisedec/0.1'})
+    with build_opener(_NoRedirect()).open(request, timeout=3) as response:
+        raw = response.read(256 * 1024 + 1)
+    if len(raw) > 256 * 1024:
+        raise ValueError('Reference response too large')
+    return normalize(json.loads(raw), day, url, datetime.now(timezone.utc))
 
 
 def add_official_metadata(result, day):

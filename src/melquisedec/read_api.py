@@ -54,12 +54,10 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
         "readings": [],
         "status": "available",
     }
-    if result["stale"]:
-        return {**result, "status": "stale"}
     if result["coverage"] == "calendar_only":
         return {**result, "status": "calendar_only"}
     try:
-        _, citations, source = select(day, form, data=data)
+        _, citations, source = select(day, form, data={**data, "stale": False})
     except ValueError:
         return {**result, "status": "form_unavailable"}
     proper = source.startswith("Propias")
@@ -96,4 +94,6 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
             "segments": segments, "ranges": ranges, "status": "reference_available" if segments else "unverified",
             "note": note,
         })
+    if result["stale"]:
+        result["status"] = "stale"
     return result

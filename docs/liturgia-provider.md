@@ -33,8 +33,13 @@ tests, request-size/output/time budgets at the transport layer, Android
 integration and physical acceptance. No production registration in this PR.
 
 The `melquisedec-liturgia-mcp` entry point now exposes six bounded stdio
-JSON-RPC tools with explicit read-only annotations. Readings are cache-only:
-missing dates report `cache_unavailable`, expired data reports `stale`.
+JSON-RPC tools with explicit read-only annotations. Readings prefer the owner cache. A missing or invalid date snapshot within
+2026–2027 may be read from the fixed public Ambo Mexico ordinary dataset
+using one bounded HTTPS request (no redirects, no cache writes, no official
+proper readings inferred). If the source fails, return `cache_unavailable`.
+Archived valid snapshots do not expire solely because of age; explicitly
+stale snapshots retain citations and stale status. A missing Bible database
+never discards valid citations or authorizes protected text.
 Analytics reports installed book/chapter counts, never word frequencies.
 The transport uses a fixed per-user SQLite database and denies all remote
 verse text until an independently reviewed deployment policy is implemented.

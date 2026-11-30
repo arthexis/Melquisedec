@@ -2,7 +2,7 @@ import copy
 import tempfile
 import unittest
 from datetime import date, datetime, timedelta, timezone
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfo
 from melquisedec import liturgy
 
@@ -54,3 +54,26 @@ class LiturgyTest(unittest.TestCase):
         raw['readings'].append({'id': 'first-reading', 'citation': 'Another'})
         with self.assertRaises(ValueError):
             liturgy.normalize(raw, DAY, 'https://example.org', NOW)
+
+    def test_reference_snapshot_fixed_source_and_no_write(self):
+        import json
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = json.dumps(RAW).encode()
+        opener = Mock()
+        opener.open.return_value = response
+        with patch.object(liturgy, 'build_opener', return_value=opener):
+            result = liturgy.reference_snapshot(DAY)
+        self.assertEqual(result['date'], DAY.isoformat())
+        self.assertEqual(result['sources'][0]['url'], f'{liturgy.BASE}/2026/{DAY.isoformat()}.json')
+        request = opener.open.call_args.args[0]
+        self.assertEqual(request.full_url, result['sources'][0]['url'])
+        self.assertEqual(opener.open.call_args.kwargs['timeout'], 3)
+        response.read.assert_called_once_with(256 * 1024 + 1)
+        response.read.return_value = b'x' * (256 * 1024 + 1)
+        with patch.object(liturgy, 'build_opener', return_value=opener):
+            with self.assertRaises(ValueError):
+                liturgy.reference_snapshot(DAY)
+            with self.assertRaises(ValueError):
+                liturgy.reference_snapshot(date(2028, 1, 1))

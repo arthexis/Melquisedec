@@ -63,3 +63,7 @@ Un adaptador de solo lectura podría ser útil si el monitor necesita consultar 
 La validación local comprueba el identificador del libro además del capítulo y los versículos. El catálogo de clible-v2 instalado en gway-001 contiene 66 libros por traducción (DHH, RV1909 y WEB); no contiene los deuterocanónicos. Las citas de estos últimos se reportan como no disponibles hasta contar con una edición local compatible, sin sustituirlas por otro libro.
 
 La capa de citas admite los identificadores adicionales de clible-v2 (incluyendo Tobías, Judit, Sabiduría, Sirácide, Baruc y Macabeos) sin confundir numeraciones alternativas de Ester y Daniel. Requiere una traducción local con esos libros; no descarga textos ni cambia la selección predeterminada de DHH. Si falta un libro, conserva la salida parcial. Para usar una edición de dominio público importada con otro identificador, selecciónela explícitamente con `--translation`.
+
+## Experimental local corpus stream
+
+`melquisedec bible stream -t spablm [--book GEN] [--offset N] [--limit K]` emits UTF-8 JSONL ordered by book position, chapter and verse. `stream_index` is zero-based within the selected filter. Each record contains edition, source, verified edition digest and native versification. Only verified public-domain editions are admitted before any output, and no DB writes occur. Other `bible` commands retain delegation. Verse numbers are native references, not guaranteed equivalent between editions. This local CLI is not a new MCP endpoint or deployment.

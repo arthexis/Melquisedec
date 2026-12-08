@@ -9,6 +9,7 @@ import sys
 import unicodedata
 from datetime import date
 from . import liturgy
+from .cache_contract import second_required
 from .dhh_psalms import PSALM_LAST, PSALM_OFFSETS
 
 CLIBLE = '/home/arthe/.local/bin/bible'  # stable wrapper sets CLIBLE_DATA_DIR
@@ -89,13 +90,6 @@ for code, aliases in {
 ROLES = (('first','Primera lectura'), ('psalm','Salmo o cántico'),
          ('second','Segunda lectura'), ('acclamation','Aclamación'),
          ('gospel','Evangelio'))
-
-def second_required(day, data):
-    """Sundays and solemnities require a second reading in the ordinary Mass."""
-    rank = data.get('rank') or (data.get('celebration') or {}).get('rank') or {}
-    code = rank.get('code', '') if isinstance(rank, dict) else rank
-    return day.weekday() == 6 or str(code).casefold() == 'solemnity'
-
 
 def reference_info(data, citations, key, *, proper=False):
     """Distinguish an absent citation from a present but malformed citation."""

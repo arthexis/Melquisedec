@@ -40,6 +40,9 @@ def load(path, day, now, ttl):
             or not all(isinstance(s, dict) and isinstance(s.get("url"), str)
                        and isinstance(s.get("name"), str) for s in data["sources"])):
         raise ValueError("invalid_cache")
+    title = data["celebration"].get("title")
+    if title is not None and not isinstance(title, dict):
+        raise ValueError("invalid_celebration_title")
     stamp = datetime.fromisoformat(data["retrieved_at"])
     if stamp.tzinfo is None or now.tzinfo is None or stamp > now:
         raise ValueError("invalid_cache_timestamp")

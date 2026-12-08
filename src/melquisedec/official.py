@@ -117,13 +117,18 @@ def parse(html, day, url):
         'acclamation': heading_reference('ACLAMACIÓN ANTES DEL EVANGELIO'),
         'gospel': citation(following('EVANGELIO'))
     }
+    labels = {'first': 'PRIMERA LECTURA', 'psalm': 'SALMO RESPONSORIAL',
+              'second': 'SEGUNDA LECTURA', 'acclamation': 'ACLAMACIÓN ANTES DEL EVANGELIO',
+              'gospel': 'EVANGELIO'}
+    reference_status = {key: 'malformed' for key, label in labels.items()
+                        if readings[key] is None and any(x.startswith(label) for x in parts)}
     if not readings['first'] or not readings['gospel']:
         raise ValueError('Missing essential citation metadata; cannot verify page')
     return {
         'verified_date': day.isoformat(), 'observance_heading': heading or None, 'publisher': 'Arquidiócesis de Guadalajara',
         'url': url, 'scope': 'Guadalajara (not necessarily Monterrey)',
         'readings_form': 'proper' if 'lecturas propias' in header else 'unspecified',
-        'readings': readings, 'missal_sections_available': headings,
+        'readings': readings, 'reading_reference_status': reference_status, 'missal_sections_available': headings,
         'text_rights': 'No redistribution license verified; HTML/text not copied',
         'text_reuse_permitted': False
     }

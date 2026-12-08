@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from zoneinfo import ZoneInfo
-from .cache_contract import load as load_cache
+from .cache_contract import load as load_cache, second_required
 
 TZ = ZoneInfo('America/Monterrey')
 BASE = 'https://cdn.jsdelivr.net/gh/igorlaguiar/ambo-liturgical-calendars@v1/data/v1/ordinary/mexico'
@@ -56,6 +56,8 @@ def normalize(raw, day, url, now):
     if any(readings[k] is None for k in ('first', 'psalm', 'gospel')):
         raise ValueError('Missing required reading references')
     warnings = ['Fuente de terceros; no es una publicación oficial de la CEM.', 'Textos, respuesta del salmo, aclamación y oraciones no disponibles salvo que una fuente autorizada los proporcione.', 'Las referencias pueden ser feriales aunque exista una memoria con lecturas propias; consulte el misal o leccionario local antes de utilizarlas.']
+    if second_required(day, {'celebration': celebration}) and readings['second'] is None:
+        warnings.append('Segunda lectura requerida: referencia no disponible o malformada.')
     if unknown:
         warnings.append('Elementos del proveedor no interpretados: ' + ', '.join(unknown))
     if raw.get('alternatives'):

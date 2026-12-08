@@ -46,7 +46,7 @@ class ProviderTests(unittest.TestCase):
             result = provider.cached_plan(day.isoformat())
             self.assertFalse(result["stale"])
             self.assertEqual(result["selected_form"], "ordinary")
-            self.assertEqual(len(result["readings"]), 3)
+            self.assertEqual(len(result["readings"]), 4 if day.weekday() == 6 else 3)
             self.assertEqual(path.read_bytes(), original)
             fetch.assert_not_called()
 
@@ -72,7 +72,7 @@ class ProviderTests(unittest.TestCase):
             result = provider.cached_plan(day.isoformat())
             self.assertTrue(result["stale"])
             self.assertEqual(result["status"], "stale")
-            self.assertEqual(len(result["readings"]), 3)
+            self.assertEqual(len(result["readings"]), 4 if day.weekday() == 6 else 3)
             fetch.assert_not_called()
 
     def test_references_survive_unavailable_bible(self):

@@ -9,6 +9,20 @@ ROLES = ("first", "psalm", "second", "acclamation", "gospel")
 PRAYERS = ("entrance_antiphon", "collect", "offerings", "communion_antiphon",
            "postcommunion", "preface")
 
+def second_required(day, data):
+    """Sundays and solemnities require a second reading in the ordinary Mass."""
+    rank = data.get("rank") or (data.get("celebration") or {}).get("rank") or {}
+    code = rank.get("code", "") if isinstance(rank, dict) else rank
+    return day.weekday() == 6 or str(code).casefold() == "solemnity"
+
+
+def validate_reference_status(status, readings):
+    if (not isinstance(status, dict)
+            or any(k not in ROLES or v != "malformed" or readings.get(k) is not None
+                   for k, v in status.items())):
+        raise ValueError("invalid_reference_status")
+
+
 def load(path, day, now, ttl):
     with path.open("rb") as stream:
         raw = stream.read(MAX_CACHE + 1)
@@ -41,6 +55,7 @@ def load(path, day, now, ttl):
                 or not isinstance(value.get("citation"), str)
                 or not value["citation"].strip() or value.get("text") is not None):
             raise ValueError("invalid_cache_reference")
+    validate_reference_status(data.get("reading_reference_status", {}), readings)
     coverage = data.get("coverage", {})
     if not isinstance(coverage, dict):
         raise ValueError("invalid_cache_coverage")
@@ -61,9 +76,15 @@ def load(path, day, now, ttl):
                     or official.get("verified_date") != day.isoformat()
                     or official.get("text_reuse_permitted") is not False
                     or not isinstance(official.get("readings"), dict)
+                    or set(official["readings"]) != set(ROLES)
                     or any(v is not None and (not isinstance(v, str) or not v.strip())
                            for v in official["readings"].values())):
                 raise ValueError("invalid_official_metadata")
+            validate_reference_status(official.get("reading_reference_status", {}), official["readings"])
+        options = data.get("reading_options")
+        if options is not None and (official is None or official.get("readings_form") != "proper"
+                or options != {"ambo_ordinary": readings, "guadalajara_proper": official["readings"]}):
+            raise ValueError("invalid_reading_options")
     else:
         raise ValueError("unsupported_year")
     # The historical archive is not made stale merely by the passage of time.

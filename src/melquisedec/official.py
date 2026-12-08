@@ -52,20 +52,32 @@ def citation(text):
     if re.match(r'(?:[A-Za-z0-9]|\s*[-–,;.:]\s*\d)', tail):
         return None
     book = match.group(1)
-    if book.lower() == 'macabeos':
-        before = text[:match.start()].lower()
-        explicit = re.search(r'\b([1-4])\s*$', before)
-        ordinal = re.search(r'\b(primer|primero|segundo|tercer|tercero|cuarto)\s+libro\b', before)
-        numbers = {'primer':'1', 'primero':'1', 'segundo':'2', 'tercer':'3', 'tercero':'3', 'cuarto':'4'}
-        a = explicit.group(1) if explicit else None
-        b = numbers[ordinal.group(1)] if ordinal else None
-        if not (a or b) or (a and b and a != b):
+    # A lost ordinal can turn an epistle into the Gospel of John.
+    # Preserve explicit digits and printed Spanish ordinals, or fail closed.
+    before = text[:match.start()].lower()
+    explicit = re.search(r'\b(\d+)\s*$', before)
+    ordinal = re.search(r'\b(primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa])\s+(?:libro|carta)\b', before)
+    numbers = {'primer':1, 'primero':1, 'primera':1, 'segundo':2,
+               'segunda':2, 'tercer':3, 'tercero':3, 'tercera':3,
+               'cuarto':4, 'cuarta':4}
+    a = int(explicit.group(1)) if explicit else None
+    b = numbers[ordinal.group(1)] if ordinal else None
+    numbered = {'macabeos':4, 'corintios':2, 'tesalonicenses':2,
+                'timoteo':2, 'pedro':2, 'juan':3, 'samuel':2,
+                'reyes':2, 'crónicas':2, 'cronicas':2}
+    key = book.lower()
+    if a is not None and b is not None and a != b:
+        return None
+    number = a if a is not None else b
+    if number is not None:
+        if not 1 <= number <= numbered.get(key, 0):
             return None
-        book = (a or b) + ' Macabeos'
-    if book.lower() in ('corintios','tesalonicenses','timoteo','pedro','juan'):
-        before = text[:match.start()].lower()
-        if 'primera carta' in before: book = '1 ' + book.title()
-        elif 'segunda carta' in before: book = '2 ' + book.title()
+        book = f'{number} {book.title()}'
+    elif key in numbered and key != 'juan':
+        return None
+    elif key == 'juan' and re.search(r'\bcarta\b', before):
+        # Unnumbered Johannine letter is not the Gospel.
+        return None
     return book + ' ' + match.group(2) + ', ' + match.group(3).replace('. ', '.')
 
 def parse(html, day, url):

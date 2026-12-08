@@ -46,6 +46,24 @@ class OfficialTest(unittest.TestCase):
         self.assertIsNone(official.citation('Macabeos 1, 1'))
         self.assertIsNone(official.citation('Del segundo libro de 1 Macabeos 1, 1'))
 
+    def test_numbered_books_never_become_unnumbered_books(self):
+        from melquisedec.daily_text import parse_citation
+        for raw, expected, segment in (
+            ('1 Juan 3, 1-2', '1 Juan 3, 1-2', '1 John 3:1-2'),
+            ('De la tercera carta de san Juan 1, 5-8', '3 Juan 1, 5-8', '3 John 1:5-8'),
+            ('2 Corintios 1, 3-4', '2 Corintios 1, 3-4', '2 Cor 1:3-4'),
+            ('Del santo Evangelio según san Juan 3, 1-2', 'Juan 3, 1-2', 'John 3:1-2'),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(official.citation(raw), expected)
+                self.assertEqual(parse_citation(expected)[0], [segment])
+        for raw in ('De la carta de san Juan 1, 1',
+                    '4 Juan 1, 1', '0 Juan 1, 1',
+                    'De la segunda carta de 1 Juan 1, 1',
+                    'Corintios 1, 1', '2 Mateo 1, 1'):
+            with self.subTest(raw=raw):
+                self.assertIsNone(official.citation(raw))
+
     def test_wrong_date_rejected(self):
         with self.assertRaises(ValueError):
             official.parse(HTML, date(2027,11,21), official.SOURCE.format(21))

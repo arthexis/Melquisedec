@@ -62,6 +62,7 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
         return {**result, "status": "form_unavailable"}
     proper = source.startswith("Propias")
     result["selected_form"] = "proper" if proper else "ordinary"
+    result["second_reading_required"] = second_required(day, data)
     result["selection_source"] = source
     for key, label in ROLES:
         citation, state = reference_info(data, citations, key, proper=proper)

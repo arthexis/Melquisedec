@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from .cache_contract import load as load_cache
 SCRIPT = Path.home() / 'Repos/melquisedec/tools/romcal/calendar.cjs'
 READINGS = ('first', 'psalm', 'second', 'acclamation', 'gospel')
 PRAYERS = ('entrance_antiphon','collect','offerings','communion_antiphon','postcommunion','preface')
@@ -22,6 +23,8 @@ def calculate(day):
     return raw
 
 def normalize(raw, day, now):
+    if not isinstance(raw, dict) or raw.get('date') != day.isoformat() or raw.get('calendar') != 'mexico':
+        raise ValueError('Mismatched date or calendar')
     p = raw['primary']
     if not p.get('name') or not p.get('rank'):
         raise ValueError('Incomplete calendar result')
@@ -54,14 +57,11 @@ def get(day, *, directory=None, ttl=86400, now=None, refresh=False, engine=calcu
     path = directory / (day.isoformat() + '.json')
     cached = None
     try:
-        c = json.loads(path.read_text(encoding='utf-8'))
-        stamp = datetime.fromisoformat(c['retrieved_at'])
-        if c.get('date') == day.isoformat() and c.get('coverage', {}).get('completeness') == 'calendar_only' and stamp.tzinfo:
-            cached = c
-            if not refresh and 0 <= (now-stamp).total_seconds() < ttl:
-                return cached
-    except (OSError, KeyError, ValueError, TypeError):
-        pass
+        cached, fresh = load_cache(path, day, now, ttl)
+        if not refresh and fresh:
+            return cached
+    except (OSError, KeyError, ValueError, TypeError, UnicodeError):
+        cached = None
     try:
         value = normalize(engine(day), day, now)
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -73,7 +73,7 @@ def get(day, *, directory=None, ttl=86400, now=None, refresh=False, engine=calcu
         finally:
             if os.path.exists(tmp): os.unlink(tmp)
         return value
-    except (OSError, RuntimeError, ValueError, TypeError, subprocess.TimeoutExpired) as exc:
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, subprocess.TimeoutExpired) as exc:
         if cached:
             old = copy.deepcopy(cached)
             old['stale'] = True

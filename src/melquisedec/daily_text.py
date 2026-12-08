@@ -9,6 +9,7 @@ import sys
 import unicodedata
 from datetime import date
 from . import liturgy
+from .cache_contract import second_required
 from .dhh_psalms import PSALM_LAST, PSALM_OFFSETS
 
 CLIBLE = '/home/arthe/.local/bin/bible'  # stable wrapper sets CLIBLE_DATA_DIR
@@ -89,6 +90,19 @@ for code, aliases in {
 ROLES = (('first','Primera lectura'), ('psalm','Salmo o cántico'),
          ('second','Segunda lectura'), ('acclamation','Aclamación'),
          ('gospel','Evangelio'))
+
+def reference_info(data, citations, key, *, proper=False):
+    """Distinguish an absent citation from a present but malformed citation."""
+    entry = citations.get(key)
+    source = (data.get('official_metadata') or {}) if proper else data
+    status = source.get('reading_reference_status') or {}
+    if entry is None:
+        return None, 'reference_malformed' if status.get(key) == 'malformed' else 'reference_unavailable'
+    value = entry.get('citation') if isinstance(entry, dict) else entry
+    if not isinstance(value, str) or not value.strip():
+        return None, 'reference_malformed'
+    return value, 'reference_available'
+
 
 def unaccent(text):
     return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold())
@@ -204,14 +218,17 @@ def display(day=None, *, form='auto', translation='spanishdhh', out=None):
     print('',file=out)
     missing=[]
     for key,label in ROLES:
-        entry = citations.get(key)
-        reference = entry.get('citation') if isinstance(entry,dict) else entry
+        reference, state = reference_info(data, citations, key, proper=source.startswith('Propias'))
         if not reference:
-            if key == 'second':
-                print('Segunda lectura: no indicada en el formulario seleccionado.',file=out)
-            elif key in ('first', 'psalm', 'gospel'):
+            required = key in ('first', 'psalm', 'gospel') or (key == 'second' and second_required(day, data))
+            if state == 'reference_malformed':
+                missing.append(key)
+                print(f'{label}: referencia malformada en la fuente.', file=out)
+            elif required:
                 missing.append(key)
                 print(f'{label}: referencia no disponible en el formulario seleccionado.',file=out)
+            elif key == 'second':
+                print('Segunda lectura: no indicada en el formulario seleccionado.',file=out)
             continue
         print(f'{label}: {reference}',file=out)
         segments,note = parse_citation(reference, translation,

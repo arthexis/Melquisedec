@@ -5,6 +5,7 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from . import liturgy
+from .cache_contract import load as load_cache
 from .bible_read import BibleReadApi, read_connection
 from .read_api import reading_plan, translation_id
 from .edition_rights import verified_editions
@@ -37,20 +38,8 @@ def cached_plan(day=None, form="auto", translation="spanishdhh"):
         raise ValueError("invalid_form")
     path = liturgy.cache_dir() / (day.isoformat() + ".json")
     try:
-        with path.open("rb") as stream:
-            raw = stream.read(MAX + 1)
-        if len(raw) > MAX:
-            raise ValueError("cache_too_large")
-        data = json.loads(raw)
-        if not isinstance(data, dict):
-            raise ValueError("invalid_cache")
-        stamp = datetime.fromisoformat(data["retrieved_at"])
-        now = datetime.now(timezone.utc)
-        age = (now - stamp).total_seconds()
-        historical = day < now.astimezone(liturgy.TZ).date()
-        # An archived celebration does not expire at the next midnight/TTL.
-        # Explicit stale markers and future timestamps remain suspect.
-        data["stale"] = bool(data.get("stale")) or age < 0 or (not historical and age >= liturgy.TTL)
+        data, fresh = load_cache(path, day, datetime.now(timezone.utc), liturgy.TTL)
+        data["stale"] = not fresh
         return reading_plan(day, data, form=form, translation=tid)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         pass

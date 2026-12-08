@@ -69,3 +69,7 @@ On failed live acceptance, roll back using the same reviewed installer:
 `scripts/install-provider.sh OLD_SHA --expected-current NEW_SHA`.
 No DB, cache, timer, credentials, permissions or other provider changes.
 Do not bypass the expected-current check or overwrite a changed third pin.
+
+### Cache and reading completeness contract
+
+CLI and MCP share the same bounded, metadata-only snapshot validator. Invalid or future timestamps, wrong date/calendar/schema, malformed reading shape and readings in a calendar-only snapshot invalidate the cache. Explicitly stale snapshots remain stale; historical snapshots do not expire by age, while today/future use the same 24-hour TTL. CLI refresh can write only a verified replacement; MCP never writes the owner cache. On cache miss MCP uses the fixed bounded ordinary source for 2026–2027 only; this fallback carries explicit partial coverage/provenance and cannot manufacture proper readings. A present malformed citation is `reference_malformed`, an absent required reference is `reference_unavailable`, and a syntactically present but unresolvable citation remains `unverified`. Missing second readings on Sundays/solemnities are partial (`second_reading_required`); absent optional readings on weekdays are not automatically errors. `calendar_only` remains reference-free. DHH ranges are reference-only, including whole-verse links for lettered fragments; single-chapter books must stay in chapter 1. No rights policy change.

@@ -33,7 +33,8 @@ class LiturgyTest(unittest.TestCase):
             def fail(_):
                 raise OSError('offline')
             self.assertEqual(first, liturgy.get(DAY, directory=directory, fetcher=fail, now=NOW))
-            stale = liturgy.get(DAY, directory=directory, fetcher=fail, now=NOW + timedelta(days=2))
+            self.assertEqual(first, liturgy.get(DAY, directory=directory, fetcher=fail, now=NOW + timedelta(days=2)))
+            stale = liturgy.get(DAY, refresh=True, directory=directory, fetcher=fail, now=NOW + timedelta(days=2))
             self.assertTrue(stale['stale'])
             self.assertFalse(liturgy.get(DAY, directory=directory, fetcher=fail, now=NOW)['stale'])
             self.assertTrue(liturgy.get(DAY, refresh=True, directory=directory, fetcher=fail, now=NOW)['stale'])

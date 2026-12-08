@@ -6,7 +6,7 @@ protected text, refreshes a cache, or executes a shell command.
 from datetime import date
 import re
 
-from .daily_text import BOOK_IDS, ROLES, parse_citation, select
+from .daily_text import BOOK_IDS, ROLES, parse_citation, select, reference_info, second_required
 from .dhh_links import dhh_passages
 
 SCHEMA_VERSION = 1
@@ -62,16 +62,17 @@ def reading_plan(day, data, *, form="auto", translation=DEFAULT_TRANSLATION):
         return {**result, "status": "form_unavailable"}
     proper = source.startswith("Propias")
     result["selected_form"] = "proper" if proper else "ordinary"
+    result["second_reading_required"] = second_required(day, data)
     result["selection_source"] = source
     for key, label in ROLES:
-        entry = citations.get(key)
-        citation = entry.get("citation") if isinstance(entry, dict) else entry
-        if not isinstance(citation, str) or not citation.strip():
-            if key in ("first", "psalm", "gospel"):
+        citation, state = reference_info(data, citations, key, proper=proper)
+        if citation is None:
+            required = key in ("first", "psalm", "gospel") or (key == "second" and second_required(day, data))
+            if required or state == "reference_malformed":
                 result["status"] = "partial"
                 result["readings"].append({
                     "role": key, "label": label, "citation": None,
-                    "segments": [], "ranges": [], "status": "reference_unavailable", "note": None,
+                    "segments": [], "ranges": [], "status": state, "note": None,
                 })
             continue
         segments, note = parse_citation(

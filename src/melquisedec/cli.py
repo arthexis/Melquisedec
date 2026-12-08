@@ -9,6 +9,9 @@ BIBLE = '/home/arthe/.local/bin/bible'
 
 
 def main():
+    if sys.argv[1:3] == ['bible', 'stream']:
+        from .bible_stream import main as stream_main
+        return stream_main(sys.argv[3:])
     if len(sys.argv) > 1 and sys.argv[1] == 'bible':
         try:
             os.execv(BIBLE, [BIBLE, *sys.argv[2:]])

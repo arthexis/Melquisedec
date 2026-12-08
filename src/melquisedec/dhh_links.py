@@ -73,6 +73,8 @@ def dhh_passages(citation, *, psalm_numbering="hebrew"):
         if not (1 <= ch <= end <= 150 and end - ch <= 3 and
                 1 <= a <= 200 and 1 <= b <= 200 and (end != ch or a <= b)):
             return [], None
+        if code in SINGLE_CHAPTER and (ch != 1 or end != 1):
+            return [], None
         current = end
         if code == "PSA":
             if psalm_numbering != "hebrew" or ch != end or ch not in PSALM_OFFSETS:
@@ -91,5 +93,5 @@ def dhh_passages(citation, *, psalm_numbering="hebrew"):
         ranges.append({"book_id": code, "chapter": ch, "first": a,
                        "end_chapter": end, "last": b})
     if partial:
-        notes.append("Los fragmentos a/b/c se enlazan al versículo completo.")
+        notes.append("Los fragmentos a/b/c/d/e se enlazan al versículo completo.")
     return ranges, " ".join(dict.fromkeys(notes)) or None

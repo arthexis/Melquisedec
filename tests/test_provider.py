@@ -9,7 +9,7 @@ from melquisedec import provider
 class ProviderTests(unittest.TestCase):
     def test_read_only_declarations(self):
         tools = provider.declarations()
-        self.assertEqual(len(tools), 6)
+        self.assertEqual(len(tools), 8)
         for tool in tools:
             self.assertTrue(tool["annotations"]["readOnlyHint"])
             self.assertFalse(tool["inputSchema"]["additionalProperties"])

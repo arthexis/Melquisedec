@@ -86,3 +86,21 @@ def query(args, today):
     entries = demo_entries(day) if day in days else ()
     return dict(result, date=day.isoformat(), requested_hour=args.hour,
                 **project(day, entries, args.hour))
+
+
+def federated(name, args, today):
+    """Translate validated MCP arguments to the CLI model without external I/O."""
+    from types import SimpleNamespace
+
+    demo = args.get('demo', False)
+    if type(demo) is not bool or ('hour' in args and args['hour'] not in HOURS):
+        raise ValueError('invalid_arguments')
+    if 'day' in args and not isinstance(args['day'], str):
+        raise ValueError('invalid_arguments')
+    action = 'coverage' if name == 'hours_coverage' else 'today'
+    if 'day' in args:
+        action = 'date'
+    request = SimpleNamespace(action=action, demo=demo, hour=args.get('hour'),
+                              day=iso_day(args['day']) if 'day' in args else None)
+    # liturgia-read uses integer schema versions. Keep the CLI wire format stable.
+    return dict(query(request, today), schema_version=1)

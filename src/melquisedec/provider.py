@@ -4,7 +4,7 @@ import sqlite3
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
-from . import liturgy
+from . import hours, liturgy
 from .cache_contract import load as load_cache
 from .bible_read import BibleReadApi, read_connection
 from .read_api import reading_plan, translation_id
@@ -17,6 +17,10 @@ PAGE = {"offset": {"type": "integer", "minimum": 0, "maximum": 40000},
         "limit": {"type": "integer", "minimum": 1, "maximum": 100}}
 TR = {"translation": T}
 SPECS = {
+    "hours": ({"day": {"type": "string", "format": "date"},
+               "hour": {"type": "string", "enum": list(hours.HOURS)},
+               "demo": {"type": "boolean"}}, []),
+    "hours_coverage": ({"demo": {"type": "boolean"}}, []),
     "translations": ({}, []),
     "books": (TR, []),
     "readings": ({**TR, "day": {"type": "string", "format": "date"}, "form": {"enum": ["auto", "ordinary", "proper"]}}, []),
@@ -100,6 +104,8 @@ def call(name, args):
     props, required = SPECS[name]
     if set(args) - props.keys() or not set(required) <= args.keys():
         raise ValueError("invalid_arguments")
+    if name in ("hours", "hours_coverage"):
+        return hours.federated(name, args, liturgy.today)
     plan = cached_plan(**args) if name == "readings" else None
     if plan is not None and not plan["readings"]:
         return plan

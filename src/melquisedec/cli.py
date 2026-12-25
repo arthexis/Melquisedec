@@ -30,8 +30,14 @@ def main():
     readings.add_argument('--date', type=date.fromisoformat, dest='day')
     readings.add_argument('--form', choices=('auto', 'proper', 'ordinary'), default='auto')
     readings.add_argument('-t', '--translation', default='spanishdhh')
+    from . import hours
+    hours.add_parser(sub)
     args = parser.parse_args()
     try:
+        if args.command == 'hours':
+            result = hours.query(args, liturgy.today)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0 if result['status'] == 'synthetic' else 1
         if args.command == 'readings':
             from .daily_text import display
             return display(getattr(args,'day',None), form=args.form, translation=args.translation)

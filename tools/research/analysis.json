@@ -1,0 +1,388 @@
+{
+  "dates": 2191,
+  "forms": 13191,
+  "primary": 9050,
+  "patches": {
+    "GR-palm": 6,
+    "USCCB-060424": 3,
+    "Ambo-20261121": 3,
+    "USCCB-020325": 3
+  },
+  "unmapped": 0,
+  "unique_gospels": 445,
+  "years": {
+    "BII": 364,
+    "CI": 364,
+    "AII": 364,
+    "BI": 364,
+    "CII": 371,
+    "AI": 364
+  },
+  "trials": 9999,
+  "seed": 314159,
+  "numpy": "2.3.5",
+  "seasons": {
+    "advent": {
+      "days": 146,
+      "gospel": {
+        "recognition": 4,
+        "fear": 44,
+        "reassurance": 31,
+        "scene": 5
+      },
+      "day": {
+        "recognition": 4,
+        "fear": 78,
+        "reassurance": 56,
+        "scene": 5
+      }
+    },
+    "christmas": {
+      "days": 98,
+      "gospel": {
+        "recognition": 0,
+        "fear": 11,
+        "reassurance": 8,
+        "scene": 17
+      },
+      "day": {
+        "recognition": 0,
+        "fear": 35,
+        "reassurance": 8,
+        "scene": 17
+      }
+    },
+    "easter": {
+      "days": 300,
+      "gospel": {
+        "recognition": 16,
+        "fear": 36,
+        "reassurance": 52,
+        "scene": 42
+      },
+      "day": {
+        "recognition": 28,
+        "fear": 123,
+        "reassurance": 70,
+        "scene": 42
+      }
+    },
+    "easter_triduum": {
+      "days": 18,
+      "gospel": {
+        "recognition": 0,
+        "fear": 10,
+        "reassurance": 2,
+        "scene": 2
+      },
+      "day": {
+        "recognition": 6,
+        "fear": 12,
+        "reassurance": 8,
+        "scene": 2
+      }
+    },
+    "lent": {
+      "days": 258,
+      "gospel": {
+        "recognition": 10,
+        "fear": 33,
+        "reassurance": 11,
+        "scene": 25
+      },
+      "day": {
+        "recognition": 14,
+        "fear": 105,
+        "reassurance": 19,
+        "scene": 25
+      }
+    },
+    "ordinary_time": {
+      "days": 1371,
+      "gospel": {
+        "recognition": 25,
+        "fear": 146,
+        "reassurance": 82,
+        "scene": 76
+      },
+      "day": {
+        "recognition": 44,
+        "fear": 584,
+        "reassurance": 154,
+        "scene": 76
+      }
+    },
+    "all": {
+      "days": 2191,
+      "gospel": {
+        "recognition": 55,
+        "fear": 280,
+        "reassurance": 186,
+        "scene": 167
+      },
+      "day": {
+        "recognition": 96,
+        "fear": 937,
+        "reassurance": 315,
+        "scene": 167
+      }
+    }
+  },
+  "within_gospel": {
+    "unique_with_both": 17,
+    "observed": {
+      "fear": 9,
+      "reassurance": 5,
+      "both": 3
+    },
+    "expected_fear_first": 6.3999999999999995,
+    "p_upper_fear_first": 0.10504115226337447
+  },
+  "comparisons": {
+    "slot": {
+      "easter_gospel_scene": {
+        "observed": 42,
+        "mean": 22.86,
+        "null95": [
+          15,
+          31
+        ],
+        "p_upper": 0.0001
+      },
+      "easter_gospel_recognition_word": {
+        "observed": 16,
+        "mean": 7.53,
+        "null95": [
+          3,
+          13
+        ],
+        "p_upper": 0.0022
+      },
+      "easter_gospel_fear": {
+        "observed": 36,
+        "mean": 38.353,
+        "null95": [
+          28,
+          49
+        ],
+        "p_upper": 0.7011
+      },
+      "easter_gospel_reassurance": {
+        "observed": 52,
+        "mean": 25.499,
+        "null95": [
+          17,
+          35
+        ],
+        "p_upper": 0.0001
+      },
+      "gospel_adjacent_scenes": {
+        "observed": 27,
+        "mean": 12.712,
+        "null95": [
+          7,
+          20
+        ],
+        "p_upper": 0.0001
+      },
+      "gospel_fear_then_reassurance": {
+        "observed": 34,
+        "mean": 23.736,
+        "null95": [
+          15,
+          33
+        ],
+        "p_upper": 0.0161
+      },
+      "gospel_reassurance_then_fear": {
+        "observed": 33,
+        "mean": 23.68,
+        "null95": [
+          15,
+          32
+        ],
+        "p_upper": 0.0251
+      },
+      "day_fear_then_reassurance": {
+        "observed": 125,
+        "mean": 139.518,
+        "null95": [
+          123,
+          156
+        ],
+        "p_upper": 0.9638
+      },
+      "day_reassurance_then_fear": {
+        "observed": 146,
+        "mean": 139.453,
+        "null95": [
+          123,
+          156
+        ],
+        "p_upper": 0.2335
+      },
+      "day_fear_and_reassurance": {
+        "observed": 196,
+        "mean": 204.872,
+        "null95": [
+          193,
+          217
+        ],
+        "p_upper": 0.9371
+      }
+    },
+    "season_slot_sunday": {
+      "gospel_adjacent_scenes": {
+        "observed": 27,
+        "mean": 13.879,
+        "null95": [
+          8,
+          20
+        ],
+        "p_upper": 0.0008
+      },
+      "gospel_fear_then_reassurance": {
+        "observed": 34,
+        "mean": 27.688,
+        "null95": [
+          19,
+          37
+        ],
+        "p_upper": 0.0976
+      },
+      "gospel_reassurance_then_fear": {
+        "observed": 33,
+        "mean": 26.851,
+        "null95": [
+          19,
+          36
+        ],
+        "p_upper": 0.1006
+      },
+      "day_fear_then_reassurance": {
+        "observed": 125,
+        "mean": 142.047,
+        "null95": [
+          126,
+          159
+        ],
+        "p_upper": 0.983
+      },
+      "day_reassurance_then_fear": {
+        "observed": 146,
+        "mean": 141.54,
+        "null95": [
+          125,
+          158
+        ],
+        "p_upper": 0.315
+      },
+      "day_fear_and_reassurance": {
+        "observed": 196,
+        "mean": 205.422,
+        "null95": [
+          194,
+          218
+        ],
+        "p_upper": 0.949
+      }
+    },
+    "unique_gospel": {
+      "easter_gospel_scene": {
+        "observed": 42,
+        "mean": 25.633,
+        "null95": [
+          6,
+          49
+        ],
+        "p_upper": 0.0806
+      },
+      "easter_gospel_recognition_word": {
+        "observed": 16,
+        "mean": 8.167,
+        "null95": [
+          0,
+          23
+        ],
+        "p_upper": 0.1375
+      },
+      "easter_gospel_fear": {
+        "observed": 36,
+        "mean": 39.859,
+        "null95": [
+          16,
+          67
+        ],
+        "p_upper": 0.6115
+      },
+      "easter_gospel_reassurance": {
+        "observed": 52,
+        "mean": 23.001,
+        "null95": [
+          5,
+          45
+        ],
+        "p_upper": 0.0069
+      },
+      "gospel_adjacent_scenes": {
+        "observed": 27,
+        "mean": 15.797,
+        "null95": [
+          4,
+          31
+        ],
+        "p_upper": 0.0813
+      },
+      "gospel_fear_then_reassurance": {
+        "observed": 34,
+        "mean": 22.092,
+        "null95": [
+          8,
+          40
+        ],
+        "p_upper": 0.0889
+      },
+      "gospel_reassurance_then_fear": {
+        "observed": 33,
+        "mean": 22.095,
+        "null95": [
+          8,
+          40
+        ],
+        "p_upper": 0.109
+      }
+    }
+  },
+  "scene_catalog": {
+    "MAT 14:33": "disciples confess after storm",
+    "MAT 16:16": "Peter identifies Jesus",
+    "MAT 17:13": "disciples understand the reference to John",
+    "MAT 26:75": "Peter remembers the prediction",
+    "MAT 27:54": "centurion and companions confess",
+    "MRK 8:29": "Peter identifies Jesus",
+    "MRK 14:72": "Peter remembers the prediction",
+    "MRK 15:39": "centurion confesses",
+    "LUK 2:30": "Simeon perceives salvation",
+    "LUK 5:8": "Peter recognizes his own condition",
+    "LUK 9:20": "Peter identifies Jesus",
+    "LUK 15:17": "son comes to himself",
+    "LUK 22:61": "Peter remembers the prediction",
+    "LUK 23:47": "centurion recognizes innocence",
+    "LUK 24:8": "women remember the prediction",
+    "LUK 24:31": "Emmaus recognition",
+    "LUK 24:45": "disciples understand Scripture",
+    "JHN 1:49": "Nathanael identifies Jesus",
+    "JHN 2:22": "disciples recall the temple saying",
+    "JHN 4:19": "Samaritan woman recognizes a prophet",
+    "JHN 4:42": "townspeople understand for themselves",
+    "JHN 9:38": "healed man professes belief",
+    "JHN 11:27": "Martha identifies Jesus",
+    "JHN 12:16": "disciples understand retrospectively",
+    "JHN 20:8": "disciple sees and believes",
+    "JHN 20:16": "Mary recognizes Jesus",
+    "JHN 20:28": "Thomas recognizes Jesus",
+    "JHN 21:7": "disciple recognizes Jesus on shore"
+  },
+  "references_sha256": "3ba0bf20d51e86a4ea12e4f9087f1f2d74d71e1075fd072d5c8e50d5c950e5f2",
+  "webc_sha256": "4dba4055e030f2cfafb8022c7986769d887b6bbd5371803a349feb0834ccc7c2"
+}

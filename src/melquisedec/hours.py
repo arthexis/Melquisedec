@@ -1,5 +1,7 @@
 """Divine Office metadata and synthetic examples. No live text provider."""
+from dataclasses import dataclass
 from datetime import date
+from typing import Callable, Iterable
 
 HOURS = (
     'invitatory', 'office_of_readings', 'lauds', 'terce',
@@ -70,22 +72,70 @@ def demo_entries(day):
         }
 
 
+@dataclass(frozen=True)
+class OfficeSource:
+    """Local adapter selected by application code, never by request parameters."""
+    source_id: str
+    edition: str
+    revision: str
+    dates: tuple[date, ...]
+    read: Callable[[date], Iterable[dict]]
+
+    def __post_init__(self):
+        if not all(isinstance(v, str) and v.strip()
+                   for v in (self.source_id, self.edition, self.revision)):
+            raise ValueError('Falta procedencia')
+        if any(type(d) is not date for d in self.dates) or tuple(sorted(set(self.dates))) != self.dates:
+            raise ValueError('Calendario inválido')
+
+    def resolve(self, day, selected=None):
+        """Classify before filtering. A missing selection cannot erase a partial day."""
+        try:
+            entries = list(self.read(day)) if day in self.dates else []
+            view = project(day, entries, selected)
+            for entry in entries:
+                if set(entry) != {'date', 'hour', 'variant', 'blocks'} or any(
+                    set(block) != {'kind', 'text'} for block in entry['blocks']
+                ):
+                    raise ValueError('Campos desconocidos')
+        except (OSError, ValueError, TypeError, RuntimeError):
+            return self._result(day, selected, 'invalid', project(day, (), selected))
+        status = 'unavailable' if not entries else 'incomplete' if view['missing'] else 'complete'
+        return self._result(day, selected, status, view)
+
+    def _result(self, day, selected, status, view):
+        return dict(source=self.source_id, edition=self.edition, revision=self.revision,
+                    timezone='America/Monterrey', date=day.isoformat(),
+                    requested_hour=selected, status=status, **view)
+
+
+DEMO = OfficeSource('synthetic', 'MX-example', '1', DEMO_DAYS, demo_entries)
+
+
 def query(args, today):
-    days = DEMO_DAYS if args.demo else ()
+    # v1 may expose only the built-in fixture, and only for complete days.
+    source = DEMO if args.demo else None
     result = {
         'schema_version': '1.0',
-        'source': 'synthetic' if args.demo else None,
-        'status': 'synthetic' if args.demo else 'provider_disabled',
+        'source': 'synthetic' if source else None,
+        'status': 'synthetic' if source else 'provider_disabled',
         'timezone': 'America/Monterrey',
     }
     if args.action == 'coverage':
-        return dict(result, dates=[d.isoformat() for d in days], hour_ids=list(HOURS))
+        dates = [d.isoformat() for d in source.dates
+                 if source.resolve(d)['status'] == 'complete'] if source else []
+        if source and not dates:
+            result['status'] = 'unavailable'
+        return dict(result, dates=dates, hour_ids=list(HOURS))
     day = today() if args.action == 'today' else args.day
-    if args.demo and day not in days:
-        result['status'] = 'unavailable'
-    entries = demo_entries(day) if day in days else ()
-    return dict(result, date=day.isoformat(), requested_hour=args.hour,
-                **project(day, entries, args.hour))
+    view = project(day, (), args.hour)
+    if source:
+        resolved = source.resolve(day, args.hour)
+        if resolved['status'] == 'complete':
+            view = {key: resolved[key] for key in ('hours', 'missing')}
+        else:
+            result['status'] = 'unavailable'
+    return dict(result, date=day.isoformat(), requested_hour=args.hour, **view)
 
 
 def federated(name, args, today):

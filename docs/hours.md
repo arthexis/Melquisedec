@@ -61,3 +61,39 @@ ambos extremos y solo describen el inventario aportado. Una fecha completa
 tiene los ocho identificadores. Esto no verifica contenido ni lecturas.
 Antes de analizar temas se necesitan referencias por bloque, edición autorizada
 y controles por Hora y repetición. No contar ausencias como ceros temáticos.
+
+## Adaptador local y límites de v1
+
+`OfficeSource` recibe un identificador, edición, revisión, fechas civiles
+ordenadas sin duplicados y una función local que devuelve los registros
+de una fecha. Solo se conecta el ejemplo sintético integrado mediante
+`demo=true`. Los clientes no pueden proporcionar rutas, URLs ni adaptadores.
+La procedencia identifica el lote y no concede permisos.
+
+`resolve(day, selected)` valida el día antes del filtro. Conserva la fecha
+civil incluso en Vísperas I. Devuelve `unavailable` sin registros, `incomplete`
+con una a siete Horas, `complete` con ocho y `invalid` si falla la lectura
+o la validación. La integridad es estructural y no certifica la edición.
+El contrato v1 de CLI y MCP omite los días parciales o inválidos en cobertura
+y responde `unavailable` sin bloques al consultarlos en demo. Sin demo sigue
+en `provider_disabled`. No se sustituye otra fecha, la Misa ni otra fuente.
+La activación futura requiere revisar permisos y versionar los clientes
+para comunicar procedencia y estados parciales.
+
+### Borrador de consulta a la CEM (sin enviar)
+
+A quien corresponda en la Conferencia del Episcopado Mexicano,
+
+¿Podrían indicar el titular y el canal autorizado para integrar la Liturgia
+de las Horas de México en Melquisedec, un servicio de consulta con acceso
+autenticado y cliente móvil? Solicitamos confirmar por escrito, separadamente
+para metadatos y textos de cada tipo de bloque, qué se permite consultar
+automáticamente, reproducir, guardar en servidor, mostrar al usuario y
+conservar sin conexión. ¿Qué atribución, límites de acceso, vigencia,
+territorio, costos y condiciones de corrección o retirada aplican?
+
+¿Ofrecen API o exportación documentada con fechas disponibles, archivo
+histórico, calendario y edición, identificadores de Hora, primeras y segundas
+Vísperas y revisiones? Agradeceríamos saber si las referencias por bloque
+pueden conservarse para análisis interno y si algún material requiere
+autorización adicional de terceros. No solicitamos redistribuir el corpus.

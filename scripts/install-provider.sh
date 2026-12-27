@@ -27,6 +27,12 @@ trap 'rm -rf "$tmp"' EXIT
 # remain readable by the existing unprivileged provider runner.
 umask 022
 source "$root/scripts/provider-pin.sh"
+# Revisions through P1 predate the eight-tool contract. Permit rollback only
+# to reviewed ancestors, never accept a truncated catalog on new builds.
+catalog=current
+if git -C "$root" merge-base --is-ancestor "$revision" a0c65fac030371a6873caf984a8f2fcb45858e61; then
+  catalog=previous
+fi
 base=/opt/melquisedec/releases
 manifest=/etc/gway-mcp-providers/liturgia.json
 write_pin "$revision" "$tmp/manifest.json"
@@ -34,19 +40,19 @@ if [[ -e "$manifest" || -L "$manifest" ]]; then
   [[ -f "$manifest" && ! -L "$manifest" && "$(stat -c '%u:%a' "$manifest")" == 0:644 ]]
   if cmp -s "$tmp/manifest.json" "$manifest"; then
     echo "Liturgia provider already pinned to $revision"
-    check_provider "$base/$revision/bin/liturgia-mcp"
+    check_provider "$base/$revision/bin/liturgia-mcp" "$catalog"
     exit 0
   fi
   [[ -n "$expected" && "$expected" != "$revision" ]] || { echo 'Different live pin requires --expected-current' >&2; exit 3; }
   write_pin "$expected" "$tmp/previous.json"
   cmp "$tmp/previous.json" "$manifest"
-  check_provider "$base/$expected/bin/liturgia-mcp"
+  check_provider "$base/$expected/bin/liturgia-mcp" previous
 else
   [[ -z "$expected" ]] || { echo 'Expected live pin missing' >&2; exit 3; }
 fi
 "$root/scripts/build-provider.sh" "$revision" "$tmp/bundle"
 # Sanity-check the exact artifact before publishing a manifest.
-check_provider "$tmp/bundle/bin/liturgia-mcp"
+check_provider "$tmp/bundle/bin/liturgia-mcp" "$catalog"
 release="$base/$revision"
 sudo install -d -o root -g root -m 0755 "$base"
 if [[ -e "$release" ]]; then
@@ -59,10 +65,10 @@ else
   sudo chmod 0755 "$incoming"
   sudo mv -T "$incoming" "$release"
 fi
-check_provider "$release/bin/liturgia-mcp"
+check_provider "$release/bin/liturgia-mcp" "$catalog"
 # The helper stages same-directory files, checks the expected bytes immediately
 # before rename, and restores the prior pin if post-commit local checks fail.
 privileged() { sudo -n "$@"; }
-verify_current() { check_provider "$release/bin/liturgia-mcp"; }
+verify_current() { check_provider "$release/bin/liturgia-mcp" "$catalog"; }
 pin_swap "$manifest" "$tmp/manifest.json" "$tmp/previous.json"
 printf 'Installed Liturgia provider %s\n' "$revision"

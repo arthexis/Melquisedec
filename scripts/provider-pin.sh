@@ -7,10 +7,21 @@ write_pin() {
 }
 
 check_provider() {
-  local exe="$1"
+  local exe="$1" mode="${2:-current}"
   [[ -f "$exe" && -x "$exe" && ! -L "$exe" ]] || return 1
   printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' |
-    timeout 20 "$exe" | python3 -c 'import json,sys; t=json.load(sys.stdin)["result"]["tools"]; assert len(t)==6 and all(x["annotations"]["readOnlyHint"] is True for x in t)'
+    timeout 20 "$exe" | python3 -c '
+import json, sys
+tools = json.load(sys.stdin)["result"]["tools"]
+names = {tool["name"] for tool in tools}
+old = {"readings", "translations", "books", "analytics", "verse", "search"}
+current = old | {"hours", "hours_coverage"}
+valid = names == current or (sys.argv[1] == "previous" and names == old)
+if not valid or len(names) != len(tools) or not all(
+    tool["annotations"]["readOnlyHint"] is True for tool in tools
+):
+    sys.exit(1)
+' "$mode"
 }
 
 # All callers serialize with the installer lock. Existing releases are immutable.

@@ -32,3 +32,32 @@ no garantiza cobertura, integridad editorial ni una ventana móvil.
 Antes de conectar una fuente real, confirmar el canal de acceso, actualización,
 derechos de reproducción, conservación, atribución y lectura sin conexión.
 Mantener el contenido fuera del repositorio y separar la caché del Misal.
+
+## Auditoría local de metadatos
+
+```sh
+python -m melquisedec.hours_audit --demo
+python -m melquisedec.hours_audit --metadata inventario.jsonl --start 2026-12-24 --end 2026-12-25
+```
+
+Usar un archivo por fuente y edición con metadatos autorizados. Guardar por
+separado procedencia, versión y condiciones de uso. Ejemplo de una línea JSONL
+
+```json
+{"date":"2026-12-24","hour":"vespers","variant":"I"}
+```
+
+Cada fila representa una Hora observada en la fecha civil de Monterrey.
+Usar los identificadores de `hours coverage` y variante null salvo I o II
+en Vísperas. Una sola fila por fecha y Hora. Campos adicionales, duplicados
+y fechas fuera del intervalo invalidan el archivo completo (salida 2).
+La entrada es independiente de los sobres CLI 1.0 y MCP v1. Excluir bloques
+y textos. Un proveedor desactivado no acredita ninguna observación.
+
+El intervalo predeterminado incluye del 2023-12-03 al 2029-12-01 para poder
+cruzar después las fechas con el estudio de Misa. Son 17 528 posiciones
+posibles. El ejemplo sintético ocupa 16. Los intervalos de ausencia incluyen
+ambos extremos y solo describen el inventario aportado. Una fecha completa
+tiene los ocho identificadores. Esto no verifica contenido ni lecturas.
+Antes de analizar temas se necesitan referencias por bloque, edición autorizada
+y controles por Hora y repetición. No contar ausencias como ceros temáticos.
